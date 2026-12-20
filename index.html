@@ -1,0 +1,2074 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+<meta name="ploc:name" content="Ma Cave">
+<meta name="ploc:icon" content="stats">
+<meta name="description" content="Tableau de bord mobile de votre cave PLOC par gammes, couleurs, régions, millésimes et récompenses.">
+<meta name="ploc:version" content="1.2.0">
+<meta name="ploc:category" content="dashboard">
+<meta name="ploc:permissions" content="read">
+<title>Ma Cave</title>
+<style>
+    :root {
+        color-scheme: light dark;
+        --bg: #f5f0eb;
+        --card: #ffffff;
+        --card-subtle: #faf7f3;
+        --border: #e8dfd6;
+        --text: #262324;
+        --muted: #756b6e;
+        --accent: #7b2d42;
+        --accent-soft: rgba(123, 45, 66, 0.11);
+        --gold: #c49a45;
+        --gold-soft: rgba(196, 154, 69, 0.16);
+        --track: #efe8e0;
+        --shadow: 0 2px 8px rgba(38, 35, 36, 0.06);
+
+        --tier-exception: #c49a45;
+        --tier-grand: #7b2d42;
+        --tier-belle: #654f7a;
+        --tier-copains: #b5654b;
+        --tier-none: #8d8487;
+
+        --danger: #b53838;
+        --danger-soft: rgba(181, 56, 56, 0.12);
+        --ok: #2d7a4f;
+        --ok-soft: rgba(45, 122, 79, 0.12);
+        --warn: #b06a1a;
+        --warn-soft: rgba(176, 106, 26, 0.14);
+
+        --radius: 16px;
+        --radius-sm: 11px;
+    }
+
+    @media (prefers-color-scheme: dark) {
+        :root {
+            --bg: #161415;
+            --card: #232021;
+            --card-subtle: #2c2829;
+            --border: #3a3436;
+            --text: #f3eeec;
+            --muted: #a69c9f;
+            --accent: #d86c87;
+            --accent-soft: rgba(216, 108, 135, 0.17);
+            --gold: #dfb865;
+            --gold-soft: rgba(223, 184, 101, 0.17);
+            --track: #352f31;
+            --shadow: 0 3px 12px rgba(0, 0, 0, 0.35);
+
+            --tier-exception: #dfb865;
+            --tier-grand: #d86c87;
+            --tier-belle: #a993c4;
+            --tier-copains: #d98c73;
+            --tier-none: #8d8487;
+
+            --danger: #ef6b6b;
+            --danger-soft: rgba(239, 107, 107, 0.18);
+            --ok: #67c58f;
+            --ok-soft: rgba(103, 197, 143, 0.18);
+            --warn: #ebb05a;
+            --warn-soft: rgba(235, 176, 90, 0.18);
+        }
+    }
+
+    *, *::before, *::after {
+        box-sizing: border-box;
+    }
+
+    html {
+        -webkit-text-size-adjust: 100%;
+    }
+
+    body {
+        font-family: -apple-system, system-ui, sans-serif;
+        margin: 0;
+        padding: 12px 14px calc(24px + env(safe-area-inset-bottom));
+        background: var(--bg);
+        color: var(--text);
+        line-height: 1.4;
+        overflow-x: hidden;
+    }
+
+    .app {
+        max-width: 540px;
+        margin: 0 auto;
+    }
+
+    .nums {
+        font-variant-numeric: tabular-nums;
+    }
+
+    .hidden {
+        display: none !important;
+    }
+
+    /* ---------- Header & Demo Banner ---------- */
+    .header {
+        margin-bottom: 10px;
+    }
+
+    h1 {
+        margin: 0 0 2px;
+        font-size: 1.45rem;
+        font-weight: 750;
+        letter-spacing: -0.02em;
+        color: var(--accent);
+    }
+
+    .subtitle {
+        margin: 0;
+        font-size: 0.86rem;
+        color: var(--muted);
+    }
+
+    .demo-banner {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 8px;
+        margin-top: 10px;
+        padding: 8px 12px;
+        border-radius: 12px;
+        background: var(--gold-soft);
+        border: 1px solid var(--border);
+        font-size: 0.8rem;
+        color: var(--text);
+    }
+
+    .demo-left {
+        display: flex;
+        align-items: center;
+        gap: 8px;
+        min-width: 0;
+    }
+
+    .demo-dot {
+        width: 8px;
+        height: 8px;
+        border-radius: 50%;
+        background: var(--gold);
+        flex-shrink: 0;
+    }
+
+    .icon-btn {
+        appearance: none;
+        border: 0;
+        background: transparent;
+        color: var(--muted);
+        min-width: 44px;
+        min-height: 44px;
+        border-radius: 50%;
+        cursor: pointer;
+        font-size: 0.95rem;
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        flex-shrink: 0;
+    }
+
+    /* ---------- Sticky Segmented Tabs ---------- */
+    .tabs-bar {
+        position: sticky;
+        top: 0;
+        z-index: 20;
+        background: var(--bg);
+        padding: 6px 0 12px;
+    }
+
+    .segmented {
+        display: grid;
+        grid-template-columns: 1fr 1fr;
+        gap: 4px;
+        padding: 4px;
+        border-radius: 13px;
+        background: var(--track);
+        border: 1px solid var(--border);
+    }
+
+    .seg-btn {
+        appearance: none;
+        border: 0;
+        background: transparent;
+        color: var(--muted);
+        font: inherit;
+        font-size: 0.88rem;
+        font-weight: 650;
+        min-height: 44px;
+        border-radius: 10px;
+        cursor: pointer;
+        transition: background 0.15s ease, color 0.15s ease;
+    }
+
+    .seg-btn.active {
+        background: var(--card);
+        color: var(--accent);
+        box-shadow: 0 1px 4px rgba(0, 0, 0, 0.08);
+    }
+
+    /* ---------- Single Column Stack & Cards ---------- */
+    .stack {
+        display: flex;
+        flex-direction: column;
+        gap: 12px;
+    }
+
+    .card {
+        background: var(--card);
+        border: 1px solid var(--border);
+        border-radius: var(--radius);
+        padding: 14px;
+        box-shadow: var(--shadow);
+        height: auto;
+        min-width: 0;
+    }
+
+    .card-head {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 8px;
+        margin-bottom: 10px;
+    }
+
+    .card-title {
+        margin: 0;
+        font-size: 0.76rem;
+        font-weight: 700;
+        text-transform: uppercase;
+        letter-spacing: 0.07em;
+        color: var(--muted);
+    }
+
+    .card-pill {
+        font-size: 0.72rem;
+        font-weight: 650;
+        padding: 2px 8px;
+        border-radius: 999px;
+        background: var(--track);
+        color: var(--muted);
+        white-space: nowrap;
+    }
+
+    .empty-state {
+        text-align: center;
+        color: var(--muted);
+        padding: 14px 8px;
+        font-size: 0.86rem;
+    }
+
+    /* ---------- KPI 2x2 Grid ---------- */
+    .kpis {
+        display: grid;
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+        gap: 10px;
+    }
+
+    .kpi {
+        background: var(--card);
+        border: 1px solid var(--border);
+        border-radius: var(--radius);
+        padding: 12px 13px;
+        box-shadow: var(--shadow);
+        display: flex;
+        flex-direction: column;
+        gap: 2px;
+        min-width: 0;
+    }
+
+    .kpi-label {
+        font-size: 0.7rem;
+        font-weight: 700;
+        text-transform: uppercase;
+        letter-spacing: 0.06em;
+        color: var(--muted);
+    }
+
+    .kpi-value {
+        font-size: 1.35rem;
+        font-weight: 750;
+        letter-spacing: -0.02em;
+        color: var(--text);
+        overflow-wrap: anywhere;
+    }
+
+    .kpi-value.accent { color: var(--accent); }
+    .kpi-value.gold { color: var(--gold); }
+
+    .kpi-sub {
+        font-size: 0.73rem;
+        color: var(--muted);
+    }
+
+    /* ---------- Gammes de dégustation (2x2) ---------- */
+    .tier-grid {
+        display: grid;
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+        gap: 8px;
+    }
+
+    .tier-btn {
+        appearance: none;
+        width: 100%;
+        text-align: left;
+        font: inherit;
+        color: var(--text);
+        background: var(--card-subtle);
+        border: 1px solid var(--border);
+        border-radius: var(--radius-sm);
+        padding: 10px 11px;
+        min-height: 44px;
+        cursor: pointer;
+        display: flex;
+        flex-direction: column;
+        gap: 6px;
+    }
+
+    .tier-btn:active {
+        transform: scale(0.985);
+    }
+
+    .tier-head {
+        display: flex;
+        align-items: center;
+        gap: 6px;
+        font-size: 0.8rem;
+        font-weight: 700;
+    }
+
+    .tier-dot {
+        width: 9px;
+        height: 9px;
+        border-radius: 50%;
+        flex-shrink: 0;
+        background: var(--tier-color, var(--accent));
+    }
+
+    .tier-stats {
+        display: flex;
+        align-items: baseline;
+        justify-content: space-between;
+        gap: 4px;
+    }
+
+    .tier-count {
+        font-size: 1.15rem;
+        font-weight: 750;
+    }
+
+    .tier-pct {
+        font-size: 0.74rem;
+        color: var(--muted);
+    }
+
+    .tier-track {
+        width: 100%;
+        height: 5px;
+        border-radius: 999px;
+        background: var(--track);
+        overflow: hidden;
+    }
+
+    .tier-fill {
+        height: 100%;
+        border-radius: 999px;
+        background: var(--tier-color, var(--accent));
+    }
+
+    .unclassified-wrap {
+        margin-top: 8px;
+        display: flex;
+        justify-content: flex-start;
+    }
+
+    .small-pill-btn {
+        appearance: none;
+        border: 1px solid var(--border);
+        background: var(--card-subtle);
+        color: var(--muted);
+        font: inherit;
+        font-size: 0.78rem;
+        font-weight: 600;
+        padding: 0 12px;
+        min-height: 36px;
+        border-radius: 999px;
+        cursor: pointer;
+    }
+
+    /* ---------- Couleurs (Barre segmentée + Grille 2 colonnes, ZERO vide) ---------- */
+    .color-bar {
+        display: flex;
+        width: 100%;
+        height: 16px;
+        border-radius: 999px;
+        overflow: hidden;
+        background: var(--track);
+        gap: 2px;
+        margin-bottom: 10px;
+    }
+
+    .color-seg {
+        height: 100%;
+        min-width: 4px;
+    }
+
+    .color-grid {
+        display: grid;
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+        gap: 6px;
+    }
+
+    .color-pill {
+        appearance: none;
+        width: 100%;
+        border: 1px solid var(--border);
+        background: var(--card-subtle);
+        color: var(--text);
+        font: inherit;
+        font-size: 0.8rem;
+        min-height: 44px;
+        padding: 6px 10px;
+        border-radius: 10px;
+        cursor: pointer;
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 6px;
+    }
+
+    .color-pill-left {
+        display: flex;
+        align-items: center;
+        gap: 7px;
+        min-width: 0;
+    }
+
+    .swatch {
+        width: 10px;
+        height: 10px;
+        border-radius: 50%;
+        flex-shrink: 0;
+        border: 1px solid rgba(128, 128, 128, 0.25);
+    }
+
+    .color-pill-name {
+        font-weight: 650;
+        overflow: hidden;
+        text-overflow: ellipsis;
+        white-space: nowrap;
+    }
+
+    .color-pill-meta {
+        font-size: 0.75rem;
+        color: var(--muted);
+        white-space: nowrap;
+    }
+
+    /* ---------- Millésimes (Compact, ZERO vide dessous) ---------- */
+    .vchart {
+        display: flex;
+        align-items: flex-end;
+        gap: 6px;
+        overflow-x: auto;
+        scroll-snap-type: x proximity;
+        -webkit-overflow-scrolling: touch;
+        padding: 0;
+        margin: 0;
+    }
+
+    .vcol-btn {
+        appearance: none;
+        border: 0;
+        background: transparent;
+        color: var(--text);
+        font: inherit;
+        padding: 0;
+        margin: 0;
+        flex: 1 0 38px;
+        max-width: 48px;
+        cursor: pointer;
+        scroll-snap-align: start;
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+    }
+
+    .vbar-area {
+        height: 112px;
+        width: 100%;
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        justify-content: flex-end;
+        gap: 3px;
+    }
+
+    .vbar-val {
+        font-size: 0.7rem;
+        font-weight: 650;
+        color: var(--muted);
+        line-height: 1;
+    }
+
+    .vbar {
+        width: 68%;
+        min-height: 5px;
+        border-radius: 5px 5px 2px 2px;
+        background: var(--accent);
+        opacity: 0.88;
+    }
+
+    .vtick {
+        height: 22px;
+        line-height: 22px;
+        font-size: 0.7rem;
+        color: var(--muted);
+        white-space: nowrap;
+    }
+
+    /* ---------- Top Régions ---------- */
+    .region-list {
+        display: flex;
+        flex-direction: column;
+        gap: 4px;
+    }
+
+    .region-btn {
+        appearance: none;
+        width: 100%;
+        border: 0;
+        background: transparent;
+        color: var(--text);
+        font: inherit;
+        text-align: left;
+        padding: 6px 4px;
+        min-height: 44px;
+        border-radius: 10px;
+        cursor: pointer;
+        display: flex;
+        flex-direction: column;
+        justify-content: center;
+        gap: 4px;
+    }
+
+    .region-btn:active {
+        background: var(--accent-soft);
+    }
+
+    .region-top {
+        display: flex;
+        justify-content: space-between;
+        align-items: baseline;
+        gap: 8px;
+        font-size: 0.85rem;
+    }
+
+    .region-name {
+        font-weight: 600;
+        overflow: hidden;
+        text-overflow: ellipsis;
+        white-space: nowrap;
+        min-width: 0;
+    }
+
+    .region-num {
+        font-size: 0.78rem;
+        color: var(--muted);
+        white-space: nowrap;
+    }
+
+    .region-track {
+        width: 100%;
+        height: 7px;
+        border-radius: 999px;
+        background: var(--track);
+        overflow: hidden;
+    }
+
+    .region-fill {
+        height: 100%;
+        border-radius: 999px;
+        background: linear-gradient(90deg, var(--accent), var(--gold));
+    }
+
+    .text-link-btn {
+        appearance: none;
+        border: 0;
+        background: transparent;
+        color: var(--accent);
+        font: inherit;
+        font-size: 0.82rem;
+        font-weight: 650;
+        min-height: 44px;
+        padding: 0 6px;
+        cursor: pointer;
+        display: inline-flex;
+        align-items: center;
+    }
+
+    /* ---------- Fenêtre de dégustation ---------- */
+    .drink-list {
+        list-style: none;
+        margin: 0;
+        padding: 0;
+    }
+
+    .drink-item {
+        border-bottom: 1px solid var(--border);
+    }
+
+    .drink-item:last-child {
+        border-bottom: 0;
+    }
+
+    .drink-btn {
+        appearance: none;
+        width: 100%;
+        border: 0;
+        background: transparent;
+        color: var(--text);
+        font: inherit;
+        text-align: left;
+        padding: 8px 2px;
+        min-height: 48px;
+        cursor: pointer;
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 10px;
+    }
+
+    .drink-main {
+        min-width: 0;
+        flex: 1;
+        display: flex;
+        flex-direction: column;
+        gap: 1px;
+    }
+
+    .drink-title {
+        font-size: 0.88rem;
+        font-weight: 650;
+        overflow: hidden;
+        text-overflow: ellipsis;
+        white-space: nowrap;
+    }
+
+    .drink-sub {
+        font-size: 0.76rem;
+        color: var(--muted);
+        overflow: hidden;
+        text-overflow: ellipsis;
+        white-space: nowrap;
+    }
+
+    .badge {
+        display: inline-flex;
+        align-items: center;
+        padding: 3px 8px;
+        border-radius: 999px;
+        font-size: 0.71rem;
+        font-weight: 700;
+        white-space: nowrap;
+        flex-shrink: 0;
+    }
+
+    .badge-late { background: var(--danger-soft); color: var(--danger); }
+    .badge-now { background: var(--ok-soft); color: var(--ok); }
+    .badge-future { background: var(--gold-soft); color: var(--gold); }
+
+    /* ---------- Onglet Bouteilles ---------- */
+    .search-wrap {
+        position: relative;
+        margin-bottom: 10px;
+    }
+
+    .search-input {
+        width: 100%;
+        min-height: 44px;
+        padding: 10px 44px 10px 13px;
+        border-radius: 12px;
+        border: 1px solid var(--border);
+        background: var(--card);
+        color: var(--text);
+        font: inherit;
+        font-size: 0.9rem;
+    }
+
+    .search-clear {
+        position: absolute;
+        right: 2px;
+        top: 50%;
+        transform: translateY(-50%);
+    }
+
+    .controls-row {
+        display: flex;
+        align-items: center;
+        gap: 8px;
+        margin-bottom: 10px;
+    }
+
+    .quick-scroll {
+        flex: 1;
+        display: flex;
+        gap: 6px;
+        overflow-x: auto;
+        -webkit-overflow-scrolling: touch;
+        padding-bottom: 2px;
+        scrollbar-width: none;
+    }
+
+    .quick-scroll::-webkit-scrollbar {
+        display: none;
+    }
+
+    .pill-btn {
+        appearance: none;
+        border: 1px solid var(--border);
+        background: var(--card);
+        color: var(--text);
+        font: inherit;
+        font-size: 0.8rem;
+        font-weight: 600;
+        padding: 0 12px;
+        min-height: 40px;
+        border-radius: 999px;
+        cursor: pointer;
+        white-space: nowrap;
+        flex-shrink: 0;
+    }
+
+    .pill-btn.active {
+        background: var(--accent);
+        border-color: var(--accent);
+        color: #ffffff;
+    }
+
+    .sort-select {
+        min-height: 40px;
+        padding: 0 8px;
+        border-radius: 10px;
+        border: 1px solid var(--border);
+        background: var(--card);
+        color: var(--text);
+        font: inherit;
+        font-size: 0.78rem;
+        flex-shrink: 0;
+    }
+
+    .active-filters {
+        display: flex;
+        flex-wrap: wrap;
+        align-items: center;
+        gap: 6px;
+        margin-bottom: 10px;
+    }
+
+    .chip-btn {
+        appearance: none;
+        border: 1px solid var(--accent);
+        background: var(--accent-soft);
+        color: var(--accent);
+        font: inherit;
+        font-size: 0.76rem;
+        font-weight: 650;
+        padding: 4px 10px;
+        min-height: 34px;
+        border-radius: 999px;
+        cursor: pointer;
+        display: inline-flex;
+        align-items: center;
+        gap: 5px;
+    }
+
+    .clear-all-btn {
+        appearance: none;
+        border: 0;
+        background: transparent;
+        color: var(--muted);
+        font: inherit;
+        font-size: 0.76rem;
+        font-weight: 650;
+        padding: 4px 6px;
+        min-height: 34px;
+        cursor: pointer;
+        text-decoration: underline;
+    }
+
+    .wine-list {
+        list-style: none;
+        margin: 0;
+        padding: 0;
+        display: flex;
+        flex-direction: column;
+        gap: 8px;
+    }
+
+    .wine-card-btn {
+        appearance: none;
+        width: 100%;
+        text-align: left;
+        font: inherit;
+        color: var(--text);
+        background: var(--card);
+        border: 1px solid var(--border);
+        border-radius: 14px;
+        padding: 12px;
+        box-shadow: var(--shadow);
+        cursor: pointer;
+        display: flex;
+        align-items: flex-start;
+        gap: 10px;
+    }
+
+    .wine-dot {
+        width: 11px;
+        height: 11px;
+        border-radius: 50%;
+        margin-top: 5px;
+        flex-shrink: 0;
+        border: 1px solid rgba(128, 128, 128, 0.25);
+    }
+
+    .wine-main {
+        flex: 1;
+        min-width: 0;
+        display: flex;
+        flex-direction: column;
+        gap: 3px;
+    }
+
+    .wine-line1 {
+        display: flex;
+        align-items: baseline;
+        gap: 6px;
+        min-width: 0;
+    }
+
+    .wine-name {
+        font-size: 0.91rem;
+        font-weight: 650;
+        overflow: hidden;
+        text-overflow: ellipsis;
+        white-space: nowrap;
+    }
+
+    .wine-vintage {
+        font-size: 0.8rem;
+        font-weight: 700;
+        color: var(--accent);
+        flex-shrink: 0;
+    }
+
+    .wine-line2 {
+        font-size: 0.77rem;
+        color: var(--muted);
+        overflow: hidden;
+        text-overflow: ellipsis;
+        white-space: nowrap;
+    }
+
+    .wine-badges {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 5px;
+        margin-top: 2px;
+    }
+
+    .mini-pill {
+        font-size: 0.69rem;
+        font-weight: 650;
+        padding: 2px 7px;
+        border-radius: 999px;
+        background: var(--card-subtle);
+        border: 1px solid var(--border);
+        color: var(--muted);
+    }
+
+    .mini-pill.tier {
+        border-color: transparent;
+        color: #ffffff;
+    }
+
+    .mini-pill.award {
+        background: var(--gold-soft);
+        border-color: transparent;
+        color: var(--gold);
+    }
+
+    .mini-pill.custom {
+        background: var(--accent-soft);
+        border-color: transparent;
+        color: var(--accent);
+    }
+
+    .wine-right {
+        display: flex;
+        flex-direction: column;
+        align-items: flex-end;
+        gap: 3px;
+        flex-shrink: 0;
+    }
+
+    .qty-badge {
+        font-size: 0.8rem;
+        font-weight: 750;
+        padding: 2px 8px;
+        border-radius: 999px;
+        background: var(--track);
+        color: var(--text);
+    }
+
+    .price-text {
+        font-size: 0.77rem;
+        color: var(--muted);
+    }
+
+    .load-more-wrap {
+        margin-top: 12px;
+        text-align: center;
+    }
+
+    .load-more-btn {
+        appearance: none;
+        width: 100%;
+        border: 1px solid var(--border);
+        background: var(--card);
+        color: var(--text);
+        font: inherit;
+        font-size: 0.88rem;
+        font-weight: 650;
+        min-height: 44px;
+        border-radius: 12px;
+        cursor: pointer;
+    }
+
+    /* ---------- Bottom Sheet Mobile ---------- */
+    .sheet-backdrop {
+        position: fixed;
+        inset: 0;
+        background: rgba(0, 0, 0, 0.5);
+        display: none;
+        align-items: flex-end;
+        justify-content: center;
+        z-index: 100;
+    }
+
+    .sheet-backdrop.open {
+        display: flex;
+    }
+
+    .sheet {
+        width: 100%;
+        max-width: 540px;
+        background: var(--card);
+        border-top: 1px solid var(--border);
+        border-radius: 20px 20px 0 0;
+        padding: 10px 18px calc(18px + env(safe-area-inset-bottom));
+        box-shadow: 0 -10px 30px rgba(0, 0, 0, 0.28);
+        max-height: 86vh;
+        overflow-y: auto;
+    }
+
+    .sheet-handle {
+        width: 38px;
+        height: 4px;
+        border-radius: 999px;
+        background: var(--border);
+        margin: 0 auto 12px;
+    }
+
+    .sheet-head {
+        display: flex;
+        align-items: flex-start;
+        justify-content: space-between;
+        gap: 10px;
+        margin-bottom: 10px;
+    }
+
+    .sheet-title {
+        margin: 0;
+        font-size: 1.1rem;
+        font-weight: 750;
+        line-height: 1.3;
+    }
+
+    .sheet-close {
+        appearance: none;
+        border: 0;
+        background: var(--track);
+        color: var(--text);
+        min-width: 44px;
+        min-height: 44px;
+        border-radius: 50%;
+        font-size: 1rem;
+        cursor: pointer;
+        flex-shrink: 0;
+    }
+
+    .sheet-grid {
+        display: grid;
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+        gap: 8px;
+        margin: 12px 0;
+    }
+
+    .sheet-fact {
+        background: var(--card-subtle);
+        border: 1px solid var(--border);
+        border-radius: 10px;
+        padding: 8px 10px;
+    }
+
+    .sheet-fact-label {
+        font-size: 0.68rem;
+        text-transform: uppercase;
+        letter-spacing: 0.05em;
+        color: var(--muted);
+    }
+
+    .sheet-fact-val {
+        font-size: 0.86rem;
+        font-weight: 650;
+        margin-top: 2px;
+    }
+
+    .sheet-sec-title {
+        font-size: 0.72rem;
+        font-weight: 700;
+        text-transform: uppercase;
+        letter-spacing: 0.06em;
+        color: var(--muted);
+        margin: 12px 0 6px;
+    }
+
+    .sheet-comments {
+        font-size: 0.86rem;
+        background: var(--card-subtle);
+        border: 1px solid var(--border);
+        border-radius: 12px;
+        padding: 11px 12px;
+        white-space: pre-wrap;
+        line-height: 1.48;
+    }
+
+    .primary-btn {
+        appearance: none;
+        width: 100%;
+        margin-top: 14px;
+        border: 0;
+        background: var(--accent);
+        color: #ffffff;
+        font: inherit;
+        font-size: 0.92rem;
+        font-weight: 650;
+        min-height: 48px;
+        border-radius: 12px;
+        cursor: pointer;
+    }
+
+    .sheet-toast {
+        margin: 8px 0 0;
+        font-size: 0.78rem;
+        color: var(--muted);
+        text-align: center;
+    }
+</style>
+</head>
+<body>
+<div class="app">
+    <header class="header">
+        <h1>Ma Cave</h1>
+        <p class="subtitle nums" id="summary">Chargement…</p>
+        <div id="demoBannerHost"></div>
+    </header>
+
+    <nav class="tabs-bar" aria-label="Navigation principale">
+        <div class="segmented" role="tablist">
+            <button type="button" class="seg-btn active" id="tabSynthese" role="tab" aria-selected="true">Synthèse</button>
+            <button type="button" class="seg-btn nums" id="tabBouteilles" role="tab" aria-selected="false">Bouteilles</button>
+        </div>
+    </nav>
+
+    <!-- Onglet 1 : Synthèse -->
+    <main id="viewSynthese" class="stack">
+        <section class="kpis" id="kpis" aria-label="Chiffres clés"></section>
+
+        <section class="card">
+            <div class="card-head">
+                <h2 class="card-title">Gammes de dégustation</h2>
+                <span class="card-pill">Cliquable</span>
+            </div>
+            <div class="tier-grid" id="tierGrid"></div>
+            <div id="unclassifiedHost"></div>
+        </section>
+
+        <section class="card">
+            <div class="card-head">
+                <h2 class="card-title">Répartition par couleur</h2>
+                <span class="card-pill">Cliquable</span>
+            </div>
+            <div id="colorHost"></div>
+        </section>
+
+        <section class="card">
+            <div class="card-head">
+                <h2 class="card-title">Millésimes</h2>
+                <span class="card-pill nums hidden" id="nvPill"></span>
+            </div>
+            <div class="vchart" id="vintageChart"></div>
+        </section>
+
+        <section class="card">
+            <div class="card-head">
+                <h2 class="card-title">Top régions</h2>
+                <span class="card-pill">Cliquable</span>
+            </div>
+            <div class="region-list" id="regionList"></div>
+            <div id="regionMoreHost"></div>
+        </section>
+
+        <section class="card">
+            <div class="card-head">
+                <h2 class="card-title">Fenêtre de dégustation</h2>
+                <span class="card-pill nums hidden" id="drinkPill"></span>
+            </div>
+            <div id="drinkHost"></div>
+        </section>
+    </main>
+
+    <!-- Onglet 2 : Bouteilles -->
+    <section id="viewBouteilles" class="hidden" aria-label="Liste des bouteilles">
+        <div class="search-wrap">
+            <input type="search" id="searchInput" class="search-input" placeholder="Rechercher un vin, appellation, région, tag…">
+            <button type="button" id="searchClear" class="icon-btn search-clear hidden" aria-label="Effacer">✕</button>
+        </div>
+
+        <div class="controls-row">
+            <div class="quick-scroll" id="quickPills"></div>
+            <select id="sortSelect" class="sort-select" aria-label="Trier">
+                <option value="tier">Gamme</option>
+                <option value="priceDesc">Prix ↓</option>
+                <option value="vintageAsc">Millésime ↑</option>
+                <option value="name">Nom A–Z</option>
+                <option value="stock">Stock ↓</option>
+            </select>
+        </div>
+
+        <div class="active-filters hidden" id="activeFilters"></div>
+        <ul class="wine-list" id="wineList"></ul>
+        <div class="load-more-wrap" id="loadMoreWrap"></div>
+    </section>
+</div>
+
+<!-- Bottom Sheet Fiche Détail -->
+<div class="sheet-backdrop" id="detailSheet" role="dialog" aria-modal="true" aria-labelledby="sheetTitle">
+    <div class="sheet">
+        <div class="sheet-handle"></div>
+        <div class="sheet-head">
+            <h3 class="sheet-title" id="sheetTitle"></h3>
+            <button type="button" class="sheet-close" id="sheetClose" aria-label="Fermer">✕</button>
+        </div>
+        <div class="wine-badges" id="sheetBadges"></div>
+        <div class="sheet-grid" id="sheetFacts"></div>
+        <div id="sheetTagsHost"></div>
+        <div id="sheetCommentsHost"></div>
+        <button type="button" class="primary-btn" id="openPlocBtn">Ouvrir la fiche dans PLOC</button>
+        <p class="sheet-toast hidden" id="sheetToast"></p>
+    </div>
+</div>
+
+<script>
+(() => {
+    const $ = id => document.getElementById(id);
+    const LOCALE = "fr-FR";
+    const FMT_INT = new Intl.NumberFormat(LOCALE, { maximumFractionDigits: 0 });
+    const CURRENT_YEAR = new Date().getFullYear();
+    const PAGE_SIZE = 40;
+
+    const TIER_DEFS = [
+        { key: "Vin d'exception", cssVar: "var(--tier-exception)", rank: 1 },
+        { key: "Grand vin", cssVar: "var(--tier-grand)", rank: 2 },
+        { key: "Belle bouteille", cssVar: "var(--tier-belle)", rank: 3 },
+        { key: "Vin de copains", cssVar: "var(--tier-copains)", rank: 4 },
+        { key: "Non classé", cssVar: "var(--tier-none)", rank: 5 }
+    ];
+    const TIER_SET = new Set(TIER_DEFS.map(t => t.key));
+    const TIER_BY_KEY = new Map(TIER_DEFS.map(t => [t.key, t]));
+
+    const AWARD_RE = /(Récompenses|Hachette|Parker|Decanter|Suckling|Spectator|Dunnuck|Vinous|Bettane|RVF|Médaille|\/100|\/20|étoile)/i;
+
+    const appState = {
+        demo: false,
+        currency: "EUR",
+        items: [],
+        activeTab: "synthese",
+        showAllRegions: false,
+        quickFilter: "all", // "all" | "hachette" | "awards" | "drink" | "tag:<name>"
+        tier: "",
+        color: "",
+        region: "",
+        vintage: "", // "" | "2020" | "NM"
+        search: "",
+        sort: "tier",
+        visibleCount: PAGE_SIZE,
+        selectedItem: null
+    };
+
+    /* ---------- Helpers ---------- */
+
+    function el(tag, className, text) {
+        const node = document.createElement(tag);
+        if (className) node.className = className;
+        if (text !== undefined && text !== null) node.textContent = String(text);
+        return node;
+    }
+
+    function fmtMoney(val, currency) {
+        if (val === null || val === undefined || Number.isNaN(val)) return "–";
+        try {
+            if (currency && /^[A-Za-z]{3}$/.test(currency)) {
+                return new Intl.NumberFormat(LOCALE, {
+                    style: "currency",
+                    currency,
+                    maximumFractionDigits: 0
+                }).format(val);
+            }
+        } catch (err) {
+            // fallback
+        }
+        return FMT_INT.format(val) + " €";
+    }
+
+    function fmtPct(part, total) {
+        if (!total) return "0 %";
+        return Math.round((part / total) * 100) + " %";
+    }
+
+    function isValidYear(v) {
+        return typeof v === "number" && v >= 1900 && v <= 2200;
+    }
+
+    function splitTags(raw) {
+        return [...new Set(
+            (raw || "")
+                .split(",")
+                .map(t => t.trim())
+                .filter(Boolean)
+        )];
+    }
+
+    function getTier(tags) {
+        for (const t of TIER_DEFS) {
+            if (t.key !== "Non classé" && tags.includes(t.key)) return t.key;
+        }
+        return "Non classé";
+    }
+
+    function getColorHex(name) {
+        const n = (name || "").toLowerCase();
+        if (n.includes("rouge") || n.includes("red")) return "#8b1e3f";
+        if (n.includes("blanc") || n.includes("white")) return "#d8b65c";
+        if (n.includes("rosé") || n.includes("rose")) return "#e2959c";
+        if (n.includes("efferv") || n.includes("champ") || n.includes("crémant") || n.includes("spark")) return "#c8a951";
+        return "#8d8487";
+    }
+
+    function isHachette(item) {
+        return item.tags.some(t => t.toLowerCase() === "hachette") || /hachette/i.test(item.comments);
+    }
+
+    function isAwarded(item) {
+        return isHachette(item) || AWARD_RE.test(item.comments);
+    }
+
+    function evalDrinkWindow(item) {
+        const hasApogee = isValidYear(item.apogeeFrom) || isValidYear(item.apogeeTo);
+        const hasDrink = isValidYear(item.drinkFrom) || isValidYear(item.drinkTo);
+        if (!hasApogee && !hasDrink) return null;
+
+        const from = isValidYear(item.drinkFrom) ? item.drinkFrom : (isValidYear(item.apogeeFrom) ? item.apogeeFrom : (item.drinkTo ?? item.apogeeTo));
+        const to = isValidYear(item.drinkTo) ? item.drinkTo : (isValidYear(item.apogeeTo) ? item.apogeeTo : from);
+
+        if (to < CURRENT_YEAR) {
+            return { ready: true, state: "late", label: "Passé (" + to + ")", cls: "badge-late", prio: 1, sortYear: to };
+        }
+        if (from <= CURRENT_YEAR && to >= CURRENT_YEAR) {
+            return { ready: true, state: "now", label: "À boire", cls: "badge-now", prio: 2, sortYear: to };
+        }
+        return { ready: false, state: "future", label: "Garde (" + from + ")", cls: "badge-future", prio: 3, sortYear: from };
+    }
+
+    /* ---------- Data Loading ---------- */
+
+    async function loadData() {
+        if (typeof sdk === "undefined" || sdk.isMock) {
+            return createDemoDataset();
+        }
+
+        // First read alone to prompt permission once
+        const info = await sdk.cellar.getInfo();
+
+        const [
+            winesCol,
+            colorsCol,
+            regionsCol,
+            countriesCol,
+            appellationsCol,
+            classificationsCol
+        ] = await Promise.all([
+            sdk.cellar.wine.getAll(),
+            sdk.cellar.color.getAll(),
+            sdk.cellar.region.getAll(),
+            sdk.cellar.country.getAll(),
+            sdk.cellar.appellation.getAll(),
+            sdk.cellar.classification.getAll()
+        ]);
+
+        const toMap = col => new Map(col.toArray().map(x => [x.id, x.name || ""]));
+        const colorMap = toMap(colorsCol);
+        const regionMap = toMap(regionsCol);
+        const countryMap = toMap(countriesCol);
+        const appMap = toMap(appellationsCol);
+        const clsMap = toMap(classificationsCol);
+
+        const items = winesCol.toArray()
+            .filter(w => (w.bottles ?? 0) > 0)
+            .map(w => {
+                const tags = splitTags(w.tags);
+                const colorName = colorMap.get(w.colorId) || "Autre";
+                const regionName = regionMap.get(w.regionId) || countryMap.get(w.countryId) || "Autre";
+                const price = (typeof w.estimatePrice === "number" && w.estimatePrice > 0) ? w.estimatePrice : null;
+
+                return {
+                    id: w.id,
+                    name: w.name || "(Sans nom)",
+                    vintage: isValidYear(w.vintage) ? w.vintage : null,
+                    bottles: w.bottles ?? 0,
+                    price,
+                    colorName,
+                    colorHex: getColorHex(colorName),
+                    regionName,
+                    countryName: countryMap.get(w.countryId) || "",
+                    appellationName: appMap.get(w.appellationId) || "",
+                    classificationName: clsMap.get(w.classificationId) || "",
+                    tags,
+                    tier: getTier(tags),
+                    comments: (w.comments || "").trim(),
+                    apogeeFrom: w.apogee?.from ?? null,
+                    apogeeTo: w.apogee?.to ?? null,
+                    drinkFrom: w.drinkPeriod?.from ?? null,
+                    drinkTo: w.drinkPeriod?.to ?? null
+                };
+            });
+
+        return {
+            demo: false,
+            currency: info.currency || "EUR",
+            items
+        };
+    }
+
+    function createDemoDataset() {
+        const rows = [
+            { id: "d1", name: "Louis Latour Corton Grand Cru", v: 2017, b: 1, p: 68, col: "Rouge", reg: "Bourgogne", app: "Corton", cls: "Grand Cru", tags: ["Vin d'exception"], dp: [2024, 2032], c: "Récompenses : Wine Spectator 94/100, Bettane & Desseauve 17/20" },
+            { id: "d2", name: "Domaine Antonin Guyon Volnay 1er Cru Clos des Chênes", v: 2014, b: 1, p: 55, col: "Rouge", reg: "Bourgogne", app: "Volnay", cls: "1er Cru", tags: ["Vin d'exception", "Mariage", "Hachette"], ap: [2029, 2029], c: "Vin scellé de notre mariage (1er juin 2019) — À ouvrir pour nos 10 ans.\n\nRécompenses : Sélectionné au Guide Hachette 2018" },
+            { id: "d3", name: "Domaine Michel Magnien Chambolle-Musigny Argillières", v: 2022, b: 1, p: 82, col: "Rouge", reg: "Bourgogne", app: "Chambolle-Musigny", cls: "", tags: ["Vin d'exception"], dp: [2026, 2034], c: "Pinot noir d'une grande finesse florale." },
+            { id: "d4", name: "Domaine Bernard Delagrange Meursault", v: 2023, b: 2, p: 45, col: "Blanc", reg: "Bourgogne", app: "Meursault", cls: "", tags: ["Grand vin"], dp: [2025, 2030], c: "Notes de noisette fraîche et de fleurs blanches." },
+            { id: "d5", name: "Domaine Feuillat-Juillot Montagny 1er Cru Les Grappes d'Or", v: 2019, b: 2, p: 24, col: "Blanc", reg: "Bourgogne", app: "Montagny", cls: "1er Cru", tags: ["Belle bouteille", "Hachette"], dp: [2022, 2025], c: "Guide Hachette : 2 étoiles." },
+            { id: "d6", name: "Domaine Mosnier Chablis Vieilles Vignes", v: 2024, b: 4, p: 17, col: "Blanc", reg: "Bourgogne", app: "Chablis", cls: "", tags: ["Belle bouteille"], dp: [2025, 2028], c: "" },
+            { id: "d7", name: "Domaine Verret Saint-Bris Sauvignon", v: 2025, b: 3, p: 11, col: "Blanc", reg: "Bourgogne", app: "Saint-Bris", cls: "", tags: ["Vin de copains"], dp: [2026, 2027], c: "" },
+            { id: "d8", name: "E. Guigal Côte-Rôtie Château d'Ampuis", v: 2013, b: 1, p: 160, col: "Rouge", reg: "Vallée du Rhône", app: "Côte-Rôtie", cls: "", tags: ["Vin d'exception"], dp: [2022, 2033], c: "Récompenses : Wine Spectator 95/100, Robert Parker 94+/100, Jeb Dunnuck 94/100" },
+            { id: "d9", name: "M. Chapoutier Hermitage Monier de la Sizeranne", v: 2019, b: 2, p: 65, col: "Rouge", reg: "Vallée du Rhône", app: "Hermitage", cls: "", tags: ["Vin d'exception"], dp: [2025, 2035], c: "Récompenses : Jeb Dunnuck 97/100, James Suckling 95/100" },
+            { id: "d10", name: "M. Chapoutier Hermitage Chante-Alouette", v: 2020, b: 2, p: 58, col: "Blanc", reg: "Vallée du Rhône", app: "Hermitage", cls: "", tags: ["Vin d'exception"], dp: [2024, 2032], c: "Récompenses : Jeb Dunnuck 96/100, Decanter 95/100" },
+            { id: "d11", name: "Domaine Garon Côte-Rôtie La Sybarine", v: 2023, b: 2, p: 49, col: "Rouge", reg: "Vallée du Rhône", app: "Côte-Rôtie", cls: "", tags: ["Grand vin", "Hachette"], dp: [2027, 2035], c: "Récompenses : Guide Hachette 2026 (1 étoile), James Suckling 93/100" },
+            { id: "d12", name: "M. Chapoutier Crozes-Hermitage Les Meysonniers", v: 2023, b: 6, p: 22, col: "Rouge", reg: "Vallée du Rhône", app: "Crozes-Hermitage", cls: "", tags: ["Belle bouteille"], dp: [2025, 2029], c: "Récompenses : Wine Spectator 92/100" },
+            { id: "d13", name: "Arnoux & Fils Côtes du Rhône Vieux Clocher", v: 2024, b: 4, p: 9, col: "Rouge", reg: "Vallée du Rhône", app: "Côtes du Rhône", cls: "", tags: ["Vin de copains", "Hachette"], dp: [2025, 2027], c: "Récompenses : Guide Hachette 2026 (1 étoile), Wine Enthusiast 92/100" },
+            { id: "d14", name: "Château Lynch-Moussas", v: 2014, b: 2, p: 48, col: "Rouge", reg: "Bordeaux", app: "Pauillac", cls: "5ème Cru Classé", tags: ["Vin d'exception"], dp: [2022, 2030], c: "Récompenses : James Suckling 94/100, Robert Parker 91/100" },
+            { id: "d15", name: "Château Capbern", v: 2020, b: 3, p: 25, col: "Rouge", reg: "Bordeaux", app: "Saint-Estèphe", cls: "", tags: ["Grand vin"], dp: [2026, 2034], c: "Récompenses : Decanter 95/100, Jeb Dunnuck 95/100" },
+            { id: "d16", name: "Château Mongravey", v: 2020, b: 6, p: 30, col: "Rouge", reg: "Bordeaux", app: "Margaux", cls: "Cru Bourgeois", tags: ["Grand vin", "Hachette"], dp: [2025, 2032], c: "Guide Hachette : 1 étoile. Decanter 96/100 Médaille d'Or." },
+            { id: "d17", name: "Château de Braude", v: 2020, b: 6, p: 19, col: "Rouge", reg: "Bordeaux", app: "Haut-Médoc", cls: "Cru Bourgeois", tags: ["Belle bouteille", "Hachette"], dp: [2024, 2029], c: "Guide Hachette : 2 étoiles. Decanter 92/100." },
+            { id: "d18", name: "Champagne William Saintot Extra Brut 1er Cru Prestige", v: null, b: 3, p: 28, col: "Effervescent", reg: "Champagne", app: "Champagne", cls: "1er Cru", tags: ["Grand vin"], dp: [2025, 2028], c: "Récompenses : Decanter 97/100" },
+            { id: "d19", name: "Champagne Redempteur Nouvel R Blanc de Noirs", v: null, b: 4, p: 26, col: "Effervescent", reg: "Champagne", app: "Champagne", cls: "", tags: ["Grand vin"], c: "" },
+            { id: "d20", name: "Couly-Dutheil Chinon Clos de l'Olive", v: 2020, b: 2, p: 27, col: "Rouge", reg: "Vallée de la Loire", app: "Chinon", cls: "", tags: ["Grand vin"], dp: [2025, 2031], c: "Récompenses : Vinalies Nationales 2023 — Médaille d'Argent" },
+            { id: "d21", name: "Domaine du Rochouard Bourgueil Les Onze Boisselées", v: 2024, b: 5, p: 16, col: "Rouge", reg: "Vallée de la Loire", app: "Bourgueil", cls: "", tags: ["Belle bouteille"], dp: [2026, 2030], c: "" },
+            { id: "d22", name: "Moltès Alsace Riesling Terre d'Apollon", v: 2023, b: 2, p: 12, col: "Blanc", reg: "Alsace", app: "Alsace", cls: "", tags: ["Vin de copains", "Hachette"], dp: [2025, 2028], c: "Récompenses : Guide Hachette 2026 (1 étoile)" },
+            { id: "d23", name: "Castelmaure Corbières La Pompadour", v: 2022, b: 3, p: 11, col: "Rouge", reg: "Languedoc-Roussillon", app: "Corbières", cls: "", tags: ["Belle bouteille", "Hachette"], dp: [2024, 2027], c: "Récompenses : Guide Hachette 2025 (3 étoiles, Coup de Cœur)" },
+            { id: "d24", name: "Domaine du Soleil Côtes de Provence Rosé", v: 2025, b: 4, p: 12, col: "Rosé", reg: "Provence", app: "Côtes de Provence", cls: "", tags: ["Vin de copains"], dp: [2026, 2026], c: "Frais et fruité pour l'été." }
+        ];
+
+        const items = rows.map(r => ({
+            id: r.id,
+            name: r.name,
+            vintage: r.v,
+            bottles: r.b,
+            price: r.p,
+            colorName: r.col,
+            colorHex: getColorHex(r.col),
+            regionName: r.reg,
+            countryName: "France",
+            appellationName: r.app,
+            classificationName: r.cls,
+            tags: r.tags,
+            tier: getTier(r.tags),
+            comments: r.c,
+            apogeeFrom: r.ap ? r.ap[0] : null,
+            apogeeTo: r.ap ? r.ap[1] : null,
+            drinkFrom: r.dp ? r.dp[0] : null,
+            drinkTo: r.dp ? r.dp[1] : null
+        }));
+
+        return { demo: true, currency: "EUR", items };
+    }
+
+    /* ---------- Tab Navigation ---------- */
+
+    function switchTab(tab) {
+        appState.activeTab = tab;
+        const isSyn = tab === "synthese";
+        $("tabSynthese").classList.toggle("active", isSyn);
+        $("tabSynthese").setAttribute("aria-selected", String(isSyn));
+        $("tabBouteilles").classList.toggle("active", !isSyn);
+        $("tabBouteilles").setAttribute("aria-selected", String(!isSyn));
+        $("viewSynthese").classList.toggle("hidden", !isSyn);
+        $("viewBouteilles").classList.toggle("hidden", isSyn);
+        window.scrollTo({ top: 0, behavior: "instant" });
+    }
+
+    function applyFilterAndOpenList(patch) {
+        Object.assign(appState, patch);
+        appState.visibleCount = PAGE_SIZE;
+        renderQuickPills();
+        renderBottlesList();
+        switchTab("bouteilles");
+    }
+
+    /* ---------- Render Synthèse ---------- */
+
+    function renderDemoBanner() {
+        const host = $("demoBannerHost");
+        host.innerHTML = "";
+        if (!appState.demo) return;
+
+        const bar = el("div", "demo-banner");
+        const left = el("div", "demo-left");
+        left.append(el("span", "demo-dot"), el("span", "", "Mode aperçu — ouvrez dans PLOC pour voir votre cave."));
+        const close = el("button", "icon-btn", "✕");
+        close.type = "button";
+        close.setAttribute("aria-label", "Fermer");
+        close.addEventListener("click", () => bar.remove());
+        bar.append(left, close);
+        host.append(bar);
+    }
+
+    function renderHeaderAndKpis() {
+        const totalBottles = appState.items.reduce((s, x) => s + x.bottles, 0);
+        const totalRefs = appState.items.length;
+
+        $("summary").textContent = totalRefs === 0
+            ? "Votre cave est vide."
+            : `${FMT_INT.format(totalBottles)} bouteille${totalBottles > 1 ? "s" : ""} · ${FMT_INT.format(totalRefs)} référence${totalRefs > 1 ? "s" : ""}`;
+        $("tabBouteilles").textContent = `Bouteilles (${FMT_INT.format(totalRefs)})`;
+
+        const priced = appState.items.filter(x => x.price !== null);
+        const totalVal = priced.reduce((s, x) => s + (x.price * x.bottles), 0);
+        const awardedCount = appState.items.filter(isAwarded).length;
+
+        const kpiDefs = [
+            { label: "Bouteilles", val: FMT_INT.format(totalBottles), sub: "En stock", cls: "accent" },
+            { label: "Références", val: FMT_INT.format(totalRefs), sub: "Vins différents", cls: "" },
+            { label: "Valeur estimée", val: priced.length ? fmtMoney(totalVal, appState.currency) : "–", sub: priced.length < totalRefs ? `${totalRefs - priced.length} sans prix` : "Prix renseignés", cls: "" },
+            { label: "Récompensés", val: FMT_INT.format(awardedCount), sub: fmtPct(awardedCount, totalRefs) + " des vins", cls: "gold" }
+        ];
+
+        const host = $("kpis");
+        host.innerHTML = "";
+        for (const k of kpiDefs) {
+            const box = el("div", "kpi");
+            box.append(
+                el("div", "kpi-label", k.label),
+                el("div", "kpi-value nums" + (k.cls ? " " + k.cls : ""), k.val),
+                el("div", "kpi-sub nums", k.sub)
+            );
+            host.append(box);
+        }
+    }
+
+    function renderTiers() {
+        const totalBottles = appState.items.reduce((s, x) => s + x.bottles, 0);
+        const grid = $("tierGrid");
+        grid.innerHTML = "";
+
+        const mainTiers = TIER_DEFS.filter(t => t.key !== "Non classé");
+        for (const t of mainTiers) {
+            const btl = appState.items.filter(x => x.tier === t.key).reduce((s, x) => s + x.bottles, 0);
+            const btn = el("button", "tier-btn");
+            btn.type = "button";
+            btn.style.setProperty("--tier-color", t.cssVar);
+
+            const head = el("div", "tier-head");
+            head.append(el("span", "tier-dot"), el("span", "", t.key));
+
+            const stats = el("div", "tier-stats nums");
+            stats.append(el("span", "tier-count", FMT_INT.format(btl)), el("span", "tier-pct", fmtPct(btl, totalBottles)));
+
+            const track = el("div", "tier-track");
+            const fill = el("div", "tier-fill");
+            fill.style.width = totalBottles ? Math.round((btl / totalBottles) * 100) + "%" : "0%";
+            track.append(fill);
+
+            btn.append(head, stats, track);
+            btn.addEventListener("click", () => applyFilterAndOpenList({ tier: t.key }));
+            grid.append(btn);
+        }
+
+        const unHost = $("unclassifiedHost");
+        unHost.innerHTML = "";
+        const unBtl = appState.items.filter(x => x.tier === "Non classé").reduce((s, x) => s + x.bottles, 0);
+        if (unBtl > 0) {
+            const wrap = el("div", "unclassified-wrap");
+            const pill = el("button", "small-pill-btn nums", `Non classé : ${FMT_INT.format(unBtl)} btl`);
+            pill.type = "button";
+            pill.addEventListener("click", () => applyFilterAndOpenList({ tier: "Non classé" }));
+            wrap.append(pill);
+            unHost.append(wrap);
+        }
+    }
+
+    function renderColors() {
+        const host = $("colorHost");
+        host.innerHTML = "";
+        const totalBottles = appState.items.reduce((s, x) => s + x.bottles, 0);
+        if (!totalBottles) {
+            host.append(el("div", "empty-state", "Aucune bouteille en stock"));
+            return;
+        }
+
+        const map = new Map();
+        for (const item of appState.items) {
+            const cur = map.get(item.colorName) || { name: item.colorName, hex: item.colorHex, bottles: 0 };
+            cur.bottles += item.bottles;
+            map.set(item.colorName, cur);
+        }
+        const entries = [...map.values()].sort((a, b) => b.bottles - a.bottles);
+
+        // Continuous segmented horizontal bar
+        const bar = el("div", "color-bar");
+        for (const entry of entries) {
+            const seg = el("div", "color-seg");
+            seg.style.width = ((entry.bottles / totalBottles) * 100).toFixed(2) + "%";
+            seg.style.background = entry.hex;
+            seg.title = `${entry.name} : ${entry.bottles} btl`;
+            bar.append(seg);
+        }
+
+        // Compact 2-column grid of clickable pills directly below
+        const grid = el("div", "color-grid");
+        for (const entry of entries) {
+            const pill = el("button", "color-pill");
+            pill.type = "button";
+
+            const left = el("span", "color-pill-left");
+            const sw = el("span", "swatch");
+            sw.style.background = entry.hex;
+            left.append(sw, el("span", "color-pill-name", entry.name));
+
+            const meta = el("span", "color-pill-meta nums", `${FMT_INT.format(entry.bottles)} · ${fmtPct(entry.bottles, totalBottles)}`);
+            pill.append(left, meta);
+            pill.addEventListener("click", () => applyFilterAndOpenList({ color: entry.name }));
+            grid.append(pill);
+        }
+
+        host.append(bar, grid);
+    }
+
+    function renderVintages() {
+        const host = $("vintageChart");
+        host.innerHTML = "";
+
+        const yearMap = new Map();
+        let nvCount = 0;
+        for (const item of appState.items) {
+            if (item.vintage) yearMap.set(item.vintage, (yearMap.get(item.vintage) || 0) + item.bottles);
+            else nvCount += item.bottles;
+        }
+
+        const nvPill = $("nvPill");
+        if (nvCount > 0) {
+            nvPill.textContent = `+ ${FMT_INT.format(nvCount)} NM`;
+            nvPill.classList.remove("hidden");
+            nvPill.style.cursor = "pointer";
+            nvPill.onclick = () => applyFilterAndOpenList({ vintage: "NM" });
+        } else {
+            nvPill.classList.add("hidden");
+        }
+
+        const entries = [...yearMap.entries()].sort((a, b) => a[0] - b[0]);
+        if (!entries.length) {
+            host.append(el("div", "empty-state", "Aucun millésime renseigné"));
+            return;
+        }
+
+        const max = Math.max(...entries.map(e => e[1]), 1);
+        for (const [year, count] of entries) {
+            const btn = el("button", "vcol-btn");
+            btn.type = "button";
+            btn.setAttribute("aria-label", `Millésime ${year} : ${count} bouteilles`);
+
+            const area = el("div", "vbar-area");
+            area.append(el("span", "vbar-val nums", String(count)));
+            const bar = el("div", "vbar");
+            bar.style.height = Math.max(8, Math.round((count / max) * 86)) + "px";
+            area.append(bar);
+
+            btn.append(area, el("span", "vtick nums", String(year)));
+            btn.addEventListener("click", () => applyFilterAndOpenList({ vintage: String(year) }));
+            host.append(btn);
+        }
+    }
+
+    function renderRegions() {
+        const host = $("regionList");
+        const moreHost = $("regionMoreHost");
+        host.innerHTML = "";
+        moreHost.innerHTML = "";
+
+        const map = new Map();
+        for (const item of appState.items) {
+            map.set(item.regionName, (map.get(item.regionName) || 0) + item.bottles);
+        }
+        const entries = [...map.entries()].sort((a, b) => b[1] - a[1]);
+
+        if (!entries.length) {
+            host.append(el("div", "empty-state", "Aucune région renseignée"));
+            return;
+        }
+
+        const max = entries[0][1] || 1;
+        const shown = appState.showAllRegions ? entries : entries.slice(0, 6);
+
+        for (const [name, count] of shown) {
+            const btn = el("button", "region-btn");
+            btn.type = "button";
+
+            const top = el("div", "region-top");
+            top.append(el("span", "region-name", name), el("span", "region-num nums", `${FMT_INT.format(count)} btl`));
+
+            const track = el("div", "region-track");
+            const fill = el("div", "region-fill");
+            fill.style.width = Math.max(4, Math.round((count / max) * 100)) + "%";
+            track.append(fill);
+
+            btn.append(top, track);
+            btn.addEventListener("click", () => applyFilterAndOpenList({ region: name }));
+            host.append(btn);
+        }
+
+        if (entries.length > 6) {
+            const toggle = el("button", "text-link-btn", appState.showAllRegions
+                ? "Réduire"
+                : `Voir toutes les régions (${entries.length})`);
+            toggle.type = "button";
+            toggle.addEventListener("click", () => {
+                appState.showAllRegions = !appState.showAllRegions;
+                renderRegions();
+            });
+            moreHost.append(toggle);
+        }
+    }
+
+    function renderDrinkWindow() {
+        const host = $("drinkHost");
+        const pill = $("drinkPill");
+        host.innerHTML = "";
+
+        const ready = appState.items
+            .map(item => ({ item, win: evalDrinkWindow(item) }))
+            .filter(x => x.win && x.win.ready)
+            .sort((a, b) => a.win.prio - b.win.prio || a.win.sortYear - b.win.sortYear);
+
+        if (!ready.length) {
+            pill.classList.add("hidden");
+            host.append(el("div", "empty-state", "Aucun vin en fenêtre de dégustation actuellement."));
+            return;
+        }
+
+        pill.textContent = `${FMT_INT.format(ready.length)} prêt${ready.length > 1 ? "s" : ""}`;
+        pill.classList.remove("hidden");
+
+        const ul = el("ul", "drink-list");
+        for (const { item, win } of ready.slice(0, 5)) {
+            const li = el("li", "drink-item");
+            const btn = el("button", "drink-btn");
+            btn.type = "button";
+
+            const main = el("div", "drink-main");
+            main.append(
+                el("div", "drink-title", item.name + (item.vintage ? " " + item.vintage : "")),
+                el("div", "drink-sub", [item.appellationName || item.regionName, "×" + item.bottles].filter(Boolean).join(" · "))
+            );
+
+            btn.append(main, el("span", "badge " + win.cls + " nums", win.label));
+            btn.addEventListener("click", () => openSheet(item));
+            li.append(btn);
+            ul.append(li);
+        }
+        host.append(ul);
+
+        if (ready.length > 5) {
+            const more = el("button", "text-link-btn", `Voir tous les vins à boire (${ready.length})`);
+            more.type = "button";
+            more.addEventListener("click", () => applyFilterAndOpenList({ quickFilter: "drink" }));
+            host.append(more);
+        }
+    }
+
+    /* ---------- Render Bouteilles ---------- */
+
+    function renderQuickPills() {
+        const host = $("quickPills");
+        host.innerHTML = "";
+
+        const customTags = new Map();
+        for (const item of appState.items) {
+            for (const tag of item.tags) {
+                if (!TIER_SET.has(tag) && tag.toLowerCase() !== "hachette") {
+                    customTags.set(tag, (customTags.get(tag) || 0) + 1);
+                }
+            }
+        }
+
+        const defs = [
+            { id: "all", label: "Tous" },
+            { id: "hachette", label: "Guide Hachette" },
+            { id: "awards", label: "Récompensés" },
+            { id: "drink", label: "À boire" }
+        ];
+        for (const [tag] of [...customTags.entries()].sort((a, b) => b[1] - a[1])) {
+            defs.push({ id: "tag:" + tag, label: tag });
+        }
+
+        for (const d of defs) {
+            const btn = el("button", "pill-btn" + (appState.quickFilter === d.id ? " active" : ""), d.label);
+            btn.type = "button";
+            btn.addEventListener("click", () => {
+                appState.quickFilter = d.id;
+                appState.visibleCount = PAGE_SIZE;
+                renderQuickPills();
+                renderBottlesList();
+            });
+            host.append(btn);
+        }
+    }
+
+    function renderActiveFilterChips() {
+        const host = $("activeFilters");
+        host.innerHTML = "";
+
+        const chips = [];
+        if (appState.tier) chips.push({ label: appState.tier, clear: () => { appState.tier = ""; } });
+        if (appState.color) chips.push({ label: appState.color, clear: () => { appState.color = ""; } });
+        if (appState.region) chips.push({ label: appState.region, clear: () => { appState.region = ""; } });
+        if (appState.vintage) chips.push({ label: appState.vintage === "NM" ? "Sans millésime" : "Millésime " + appState.vintage, clear: () => { appState.vintage = ""; } });
+
+        if (!chips.length) {
+            host.classList.add("hidden");
+            return;
+        }
+
+        host.classList.remove("hidden");
+        for (const c of chips) {
+            const btn = el("button", "chip-btn");
+            btn.type = "button";
+            btn.append(document.createTextNode(c.label + " "), el("span", "", "✕"));
+            btn.addEventListener("click", () => {
+                c.clear();
+                appState.visibleCount = PAGE_SIZE;
+                renderBottlesList();
+            });
+            host.append(btn);
+        }
+
+        const clearAll = el("button", "clear-all-btn", "Tout effacer");
+        clearAll.type = "button";
+        clearAll.addEventListener("click", () => {
+            appState.tier = "";
+            appState.color = "";
+            appState.region = "";
+            appState.vintage = "";
+            appState.quickFilter = "all";
+            appState.search = "";
+            appState.visibleCount = PAGE_SIZE;
+            $("searchInput").value = "";
+            $("searchClear").classList.add("hidden");
+            renderQuickPills();
+            renderBottlesList();
+        });
+        host.append(clearAll);
+    }
+
+    function renderBottlesList() {
+        renderActiveFilterChips();
+
+        const q = appState.search.trim().toLowerCase();
+        const filtered = appState.items.filter(item => {
+            if (appState.tier && item.tier !== appState.tier) return false;
+            if (appState.color && item.colorName !== appState.color) return false;
+            if (appState.region && item.regionName !== appState.region) return false;
+            if (appState.vintage) {
+                if (appState.vintage === "NM" && item.vintage !== null) return false;
+                if (appState.vintage !== "NM" && String(item.vintage) !== appState.vintage) return false;
+            }
+
+            if (appState.quickFilter === "hachette" && !isHachette(item)) return false;
+            if (appState.quickFilter === "awards" && !isAwarded(item)) return false;
+            if (appState.quickFilter === "drink") {
+                const win = evalDrinkWindow(item);
+                if (!win || !win.ready) return false;
+            }
+            if (appState.quickFilter.startsWith("tag:")) {
+                const target = appState.quickFilter.slice(4);
+                if (!item.tags.includes(target)) return false;
+            }
+
+            if (q) {
+                const hay = [
+                    item.name,
+                    item.appellationName,
+                    item.regionName,
+                    item.classificationName,
+                    item.vintage ? String(item.vintage) : "",
+                    item.tags.join(" "),
+                    item.comments
+                ].join(" ").toLowerCase();
+                if (!hay.includes(q)) return false;
+            }
+            return true;
+        });
+
+        filtered.sort((a, b) => {
+            switch (appState.sort) {
+                case "priceDesc":
+                    return (b.price || -1) - (a.price || -1) || a.name.localeCompare(b.name, LOCALE);
+                case "vintageAsc":
+                    return (a.vintage || 9999) - (b.vintage || 9999) || a.name.localeCompare(b.name, LOCALE);
+                case "name":
+                    return a.name.localeCompare(b.name, LOCALE);
+                case "stock":
+                    return b.bottles - a.bottles || a.name.localeCompare(b.name, LOCALE);
+                case "tier":
+                default: {
+                    const ra = TIER_BY_KEY.get(a.tier)?.rank || 9;
+                    const rb = TIER_BY_KEY.get(b.tier)?.rank || 9;
+                    return ra - rb || (b.price || 0) - (a.price || 0) || a.name.localeCompare(b.name, LOCALE);
+                }
+            }
+        });
+
+        const listHost = $("wineList");
+        const moreHost = $("loadMoreWrap");
+        listHost.innerHTML = "";
+        moreHost.innerHTML = "";
+
+        if (!filtered.length) {
+            listHost.append(el("li", "card empty-state", "Aucun vin ne correspond à vos filtres."));
+            return;
+        }
+
+        for (const item of filtered.slice(0, appState.visibleCount)) {
+            const li = el("li");
+            const btn = el("button", "wine-card-btn");
+            btn.type = "button";
+
+            const dot = el("span", "wine-dot");
+            dot.style.background = item.colorHex;
+
+            const main = el("div", "wine-main");
+            const line1 = el("div", "wine-line1");
+            line1.append(el("span", "wine-name", item.name));
+            if (item.vintage) line1.append(el("span", "wine-vintage nums", String(item.vintage)));
+
+            const subParts = [item.appellationName, item.regionName, item.classificationName].filter(Boolean);
+            const line2 = el("div", "wine-line2", subParts.join(" · ") || "Origine non renseignée");
+
+            const badges = el("div", "wine-badges");
+            const tierDef = TIER_BY_KEY.get(item.tier);
+            const tPill = el("span", "mini-pill tier", item.tier);
+            tPill.style.background = tierDef ? tierDef.cssVar : "var(--accent)";
+            badges.append(tPill);
+
+            if (isHachette(item)) {
+                badges.append(el("span", "mini-pill award", "Hachette"));
+            } else if (isAwarded(item)) {
+                badges.append(el("span", "mini-pill award", "Récompensé"));
+            }
+
+            for (const tag of item.tags) {
+                if (!TIER_SET.has(tag) && tag.toLowerCase() !== "hachette") {
+                    badges.append(el("span", "mini-pill custom", tag));
+                }
+            }
+
+            main.append(line1, line2, badges);
+
+            const right = el("div", "wine-right nums");
+            right.append(el("span", "qty-badge", "×" + FMT_INT.format(item.bottles)));
+            if (item.price) right.append(el("span", "price-text", fmtMoney(item.price, appState.currency)));
+
+            btn.append(dot, main, right);
+            btn.addEventListener("click", () => openSheet(item));
+            li.append(btn);
+            listHost.append(li);
+        }
+
+        if (filtered.length > appState.visibleCount) {
+            const rem = filtered.length - appState.visibleCount;
+            const moreBtn = el("button", "load-more-btn", `Afficher plus (${FMT_INT.format(rem)} restant${rem > 1 ? "s" : ""})`);
+            moreBtn.type = "button";
+            moreBtn.addEventListener("click", () => {
+                appState.visibleCount += PAGE_SIZE;
+                renderBottlesList();
+            });
+            moreHost.append(moreBtn);
+        }
+    }
+
+    /* ---------- Bottom Sheet Detail ---------- */
+
+    function openSheet(item) {
+        appState.selectedItem = item;
+        $("sheetTitle").textContent = item.name + (item.vintage ? " " + item.vintage : "");
+
+        const badges = $("sheetBadges");
+        badges.innerHTML = "";
+        const tierDef = TIER_BY_KEY.get(item.tier);
+        const tPill = el("span", "mini-pill tier", item.tier);
+        tPill.style.background = tierDef ? tierDef.cssVar : "var(--accent)";
+        badges.append(tPill);
+        if (item.classificationName) badges.append(el("span", "mini-pill", item.classificationName));
+        if (isHachette(item)) badges.append(el("span", "mini-pill award", "Guide Hachette"));
+        else if (isAwarded(item)) badges.append(el("span", "mini-pill award", "Récompensé"));
+
+        const win = evalDrinkWindow(item);
+        const regionLabel = [item.regionName, item.countryName && item.countryName !== item.regionName ? item.countryName : ""].filter(Boolean).join(" · ");
+        const facts = [
+            { label: "Quantité", val: `${FMT_INT.format(item.bottles)} bouteille${item.bottles > 1 ? "s" : ""}` },
+            { label: "Prix estimé", val: item.price ? fmtMoney(item.price, appState.currency) : "Non renseigné" },
+            { label: "Couleur", val: item.colorName },
+            { label: "Appellation", val: item.appellationName || "–" },
+            { label: "Région / Pays", val: regionLabel || "–" },
+            { label: "Dégustation", val: win ? win.label : "Non renseignée" }
+        ];
+
+        const factsHost = $("sheetFacts");
+        factsHost.innerHTML = "";
+        for (const f of facts) {
+            const box = el("div", "sheet-fact");
+            box.append(el("div", "sheet-fact-label", f.label), el("div", "sheet-fact-val nums", f.val));
+            factsHost.append(box);
+        }
+
+        const tagsHost = $("sheetTagsHost");
+        tagsHost.innerHTML = "";
+        if (item.tags.length) {
+            tagsHost.append(el("div", "sheet-sec-title", "Tags"));
+            const row = el("div", "wine-badges");
+            for (const tag of item.tags) row.append(el("span", "mini-pill", tag));
+            tagsHost.append(row);
+        }
+
+        const commentsHost = $("sheetCommentsHost");
+        commentsHost.innerHTML = "";
+        if (item.comments) {
+            commentsHost.append(
+                el("div", "sheet-sec-title", "Notes & Récompenses"),
+                el("div", "sheet-comments", item.comments)
+            );
+        }
+
+        $("sheetToast").classList.add("hidden");
+        $("sheetToast").textContent = "";
+        $("detailSheet").classList.add("open");
+    }
+
+    function closeSheet() {
+        $("detailSheet").classList.remove("open");
+        appState.selectedItem = null;
+    }
+
+    /* ---------- Events & Init ---------- */
+
+    function bindEvents() {
+        $("tabSynthese").addEventListener("click", () => switchTab("synthese"));
+        $("tabBouteilles").addEventListener("click", () => switchTab("bouteilles"));
+
+        $("searchInput").addEventListener("input", e => {
+            appState.search = e.target.value;
+            appState.visibleCount = PAGE_SIZE;
+            $("searchClear").classList.toggle("hidden", !appState.search.length);
+            renderBottlesList();
+        });
+
+        $("searchClear").addEventListener("click", () => {
+            appState.search = "";
+            $("searchInput").value = "";
+            $("searchClear").classList.add("hidden");
+            appState.visibleCount = PAGE_SIZE;
+            renderBottlesList();
+        });
+
+        $("sortSelect").addEventListener("change", e => {
+            appState.sort = e.target.value;
+            renderBottlesList();
+        });
+
+        $("openPlocBtn").addEventListener("click", () => {
+            if (!appState.selectedItem) return;
+            if (!appState.demo && typeof sdk !== "undefined") {
+                sdk.ui.openWine({ id: appState.selectedItem.id });
+            } else {
+                const toast = $("sheetToast");
+                toast.textContent = "Mode aperçu : l'ouverture directe de la fiche fonctionne dans l'app PLOC.";
+                toast.classList.remove("hidden");
+            }
+        });
+
+        $("sheetClose").addEventListener("click", closeSheet);
+        $("detailSheet").addEventListener("click", e => {
+            if (e.target === $("detailSheet")) closeSheet();
+        });
+        document.addEventListener("keydown", e => {
+            if (e.key === "Escape") closeSheet();
+        });
+    }
+
+    async function init() {
+        bindEvents();
+        const loaded = await loadData();
+        appState.demo = loaded.demo;
+        appState.currency = loaded.currency;
+        appState.items = loaded.items;
+
+        renderDemoBanner();
+        renderHeaderAndKpis();
+        renderTiers();
+        renderColors();
+        renderVintages();
+        renderRegions();
+        renderDrinkWindow();
+        renderQuickPills();
+        renderBottlesList();
+    }
+
+    init().catch(error => {
+        if (error && error.code === "PERMISSION_DENIED" && typeof sdk !== "undefined") {
+            return sdk.ui.closeWindow();
+        }
+        $("summary").textContent = "Erreur : " + (error?.message || "impossible de charger la cave.");
+    });
+})();
+</script>
+</body>
+</html>

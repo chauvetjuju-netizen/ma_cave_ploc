@@ -1,0 +1,1323 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+<meta name="ploc:name" content="Export Sommelier">
+<meta name="ploc:icon" content="tasting">
+<meta name="description" content="Exporte ta cave PLOC en fichier cave-sommelier.json prêt à partager avec ton sommelier IA en un clic.">
+<meta name="ploc:version" content="1.0.0">
+<meta name="ploc:category" content="tasting">
+<meta name="ploc:permissions" content="read">
+<title>Export Sommelier</title>
+<style>
+    :root {
+        color-scheme: light dark;
+        --bg: #f5f0eb;
+        --card: #ffffff;
+        --card-subtle: #faf7f3;
+        --border: #e8dfd6;
+        --text: #262324;
+        --muted: #756b6e;
+        --accent: #7b2d42;
+        --accent-soft: rgba(123, 45, 66, 0.11);
+        --gold: #c9a24b;
+        --gold-soft: rgba(201, 162, 75, 0.16);
+        --track: #efe8e0;
+        --shadow: 0 2px 8px rgba(38, 35, 36, 0.06);
+
+        --ok: #2d7a4f;
+        --ok-soft: rgba(45, 122, 79, 0.12);
+        --radius: 16px;
+        --radius-sm: 11px;
+    }
+
+    @media (prefers-color-scheme: dark) {
+        :root {
+            --bg: #161415;
+            --card: #232021;
+            --card-subtle: #2c2829;
+            --border: #3a3436;
+            --text: #f3eeec;
+            --muted: #a69c9f;
+            --accent: #d86c87;
+            --accent-soft: rgba(216, 108, 135, 0.18);
+            --gold: #e0b960;
+            --gold-soft: rgba(224, 185, 96, 0.18);
+            --track: #352f31;
+            --shadow: 0 3px 12px rgba(0, 0, 0, 0.35);
+
+            --ok: #67c58f;
+            --ok-soft: rgba(103, 197, 143, 0.18);
+        }
+    }
+
+    *, *::before, *::after {
+        box-sizing: border-box;
+    }
+
+    html {
+        -webkit-text-size-adjust: 100%;
+    }
+
+    body {
+        font-family: -apple-system, system-ui, BlinkMacSystemFont, "Segoe UI", Roboto, Arial, sans-serif;
+        margin: 0;
+        padding: 14px 14px calc(26px + env(safe-area-inset-bottom));
+        background: var(--bg);
+        color: var(--text);
+        line-height: 1.42;
+        overflow-x: hidden;
+    }
+
+    .app {
+        max-width: 540px;
+        margin: 0 auto;
+        display: flex;
+        flex-direction: column;
+        gap: 12px;
+    }
+
+    .nums {
+        font-variant-numeric: tabular-nums;
+    }
+
+    .hidden {
+        display: none !important;
+    }
+
+    /* ---------- En-tête & Bandeau Démo ---------- */
+    .header {
+        margin-bottom: 2px;
+    }
+
+    h1 {
+        margin: 0;
+        font-size: 1.45rem;
+        font-weight: 750;
+        letter-spacing: -0.02em;
+        color: var(--accent);
+    }
+
+    .subtitle {
+        margin: 3px 0 0;
+        font-size: 0.85rem;
+        color: var(--muted);
+    }
+
+    .demo-banner {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 8px;
+        margin-top: 10px;
+        padding: 8px 12px;
+        border-radius: 12px;
+        background: var(--gold-soft);
+        border: 1px solid var(--border);
+        font-size: 0.8rem;
+        color: var(--text);
+    }
+
+    .demo-left {
+        display: flex;
+        align-items: center;
+        gap: 8px;
+        min-width: 0;
+    }
+
+    .demo-dot {
+        width: 8px;
+        height: 8px;
+        border-radius: 50%;
+        background: var(--gold);
+        flex-shrink: 0;
+    }
+
+    .icon-btn {
+        appearance: none;
+        border: 0;
+        background: transparent;
+        color: var(--muted);
+        min-width: 44px;
+        min-height: 44px;
+        border-radius: 50%;
+        cursor: pointer;
+        font-size: 0.95rem;
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        flex-shrink: 0;
+    }
+
+    /* ---------- Cartes ---------- */
+    .card {
+        background: var(--card);
+        border: 1px solid var(--border);
+        border-radius: var(--radius);
+        padding: 14px;
+        box-shadow: var(--shadow);
+        min-width: 0;
+    }
+
+    .card-head {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 8px;
+        margin-bottom: 10px;
+    }
+
+    .card-title {
+        margin: 0;
+        font-size: 0.75rem;
+        font-weight: 750;
+        text-transform: uppercase;
+        letter-spacing: 0.07em;
+        color: var(--muted);
+    }
+
+    /* ---------- Synthèse KPIs 2x2 ---------- */
+    .kpis {
+        display: grid;
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+        gap: 8px;
+    }
+
+    .kpi {
+        background: var(--card-subtle);
+        border: 1px solid var(--border);
+        border-radius: var(--radius-sm);
+        padding: 10px 12px;
+        display: flex;
+        flex-direction: column;
+        gap: 2px;
+        min-width: 0;
+    }
+
+    .kpi-label {
+        font-size: 0.69rem;
+        font-weight: 700;
+        text-transform: uppercase;
+        letter-spacing: 0.05em;
+        color: var(--muted);
+    }
+
+    .kpi-value {
+        font-size: 1.28rem;
+        font-weight: 750;
+        letter-spacing: -0.02em;
+        color: var(--text);
+    }
+
+    .kpi-value.accent { color: var(--accent); }
+    .kpi-value.gold { color: var(--gold); }
+
+    .quality-row {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 6px;
+        margin-top: 10px;
+        padding-top: 10px;
+        border-top: 1px solid var(--border);
+    }
+
+    .q-badge {
+        display: inline-flex;
+        align-items: center;
+        gap: 4px;
+        padding: 3px 9px;
+        border-radius: 999px;
+        font-size: 0.72rem;
+        font-weight: 650;
+        background: var(--track);
+        color: var(--muted);
+        white-space: nowrap;
+    }
+
+    .q-badge.ok {
+        background: var(--ok-soft);
+        color: var(--ok);
+    }
+
+    .q-badge.gold {
+        background: var(--gold-soft);
+        color: var(--gold);
+    }
+
+    .q-badge.accent {
+        background: var(--accent-soft);
+        color: var(--accent);
+    }
+
+    /* ---------- Bloc Actions Principales ---------- */
+    .actions-stack {
+        display: flex;
+        flex-direction: column;
+        gap: 8px;
+    }
+
+    .btn-primary {
+        appearance: none;
+        width: 100%;
+        border: 0;
+        background: var(--accent);
+        color: #ffffff;
+        font: inherit;
+        font-size: 0.94rem;
+        font-weight: 700;
+        min-height: 50px;
+        padding: 12px 16px;
+        border-radius: 13px;
+        cursor: pointer;
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        gap: 8px;
+        box-shadow: 0 3px 10px rgba(123, 45, 66, 0.24);
+        transition: transform 0.1s ease, opacity 0.15s ease;
+    }
+
+    .btn-primary:active {
+        transform: scale(0.985);
+    }
+
+    .btn-primary:disabled {
+        opacity: 0.5;
+        cursor: not-allowed;
+    }
+
+    .btn-secondary {
+        appearance: none;
+        width: 100%;
+        border: 1px solid var(--border);
+        background: var(--card);
+        color: var(--text);
+        font: inherit;
+        font-size: 0.87rem;
+        font-weight: 650;
+        min-height: 46px;
+        padding: 10px 14px;
+        border-radius: 13px;
+        cursor: pointer;
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        gap: 8px;
+    }
+
+    .btn-secondary:active {
+        background: var(--card-subtle);
+    }
+
+    .btn-secondary:disabled {
+        opacity: 0.5;
+        cursor: not-allowed;
+    }
+
+    /* ---------- Options d'export ---------- */
+    .options-list {
+        display: flex;
+        flex-direction: column;
+        gap: 2px;
+    }
+
+    .opt-row {
+        display: flex;
+        align-items: flex-start;
+        justify-content: space-between;
+        gap: 12px;
+        padding: 10px 4px;
+        min-height: 48px;
+        border-bottom: 1px solid var(--border);
+        cursor: pointer;
+    }
+
+    .opt-row:last-child {
+        border-bottom: 0;
+        padding-bottom: 2px;
+    }
+
+    .opt-row:first-child {
+        padding-top: 2px;
+    }
+
+    .opt-text {
+        display: flex;
+        flex-direction: column;
+        gap: 2px;
+        min-width: 0;
+        flex: 1;
+    }
+
+    .opt-title {
+        font-size: 0.88rem;
+        font-weight: 650;
+        color: var(--text);
+    }
+
+    .opt-desc {
+        font-size: 0.75rem;
+        color: var(--muted);
+    }
+
+    .opt-check {
+        width: 22px;
+        height: 22px;
+        margin-top: 2px;
+        accent-color: var(--accent);
+        flex-shrink: 0;
+        cursor: pointer;
+    }
+
+    /* ---------- Accordéon Aperçu JSON ---------- */
+    .preview-details {
+        background: var(--card);
+        border: 1px solid var(--border);
+        border-radius: var(--radius);
+        box-shadow: var(--shadow);
+        overflow: hidden;
+    }
+
+    .preview-summary {
+        list-style: none;
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 8px;
+        padding: 13px 14px;
+        min-height: 48px;
+        cursor: pointer;
+        font-size: 0.85rem;
+        font-weight: 650;
+        color: var(--text);
+        user-select: none;
+    }
+
+    .preview-summary::-webkit-details-marker {
+        display: none;
+    }
+
+    .preview-chevron {
+        color: var(--muted);
+        font-size: 0.8rem;
+        transition: transform 0.18s ease;
+    }
+
+    .preview-details[open] .preview-chevron {
+        transform: rotate(180deg);
+    }
+
+    .preview-body {
+        padding: 0 14px 14px;
+        border-top: 1px solid var(--border);
+    }
+
+    .preview-note {
+        margin: 10px 0 8px;
+        font-size: 0.75rem;
+        color: var(--muted);
+    }
+
+    .json-pre {
+        margin: 0;
+        padding: 11px 12px;
+        border-radius: 10px;
+        background: var(--card-subtle);
+        border: 1px solid var(--border);
+        color: var(--text);
+        font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+        font-size: 0.73rem;
+        line-height: 1.45;
+        max-height: 280px;
+        overflow: auto;
+        white-space: pre;
+        -webkit-overflow-scrolling: touch;
+    }
+
+    /* ---------- Pied de page & Toast ---------- */
+    .app-footer {
+        margin-top: 6px;
+        text-align: center;
+        font-size: 0.73rem;
+        color: var(--muted);
+        opacity: 0.8;
+    }
+
+    .toast-bar {
+        position: fixed;
+        left: 50%;
+        bottom: calc(20px + env(safe-area-inset-bottom));
+        transform: translateX(-50%);
+        background: #262324;
+        color: #ffffff;
+        padding: 10px 16px;
+        border-radius: 999px;
+        font-size: 0.83rem;
+        font-weight: 600;
+        box-shadow: 0 6px 20px rgba(0, 0, 0, 0.25);
+        z-index: 300;
+        max-width: calc(100vw - 32px);
+        text-align: center;
+    }
+</style>
+</head>
+<body>
+<div class="app">
+    <header class="header">
+        <h1>Export Sommelier</h1>
+        <p class="subtitle nums" id="subtitle">Chargement de ta cave…</p>
+        <div id="demoBannerHost"></div>
+    </header>
+
+    <!-- Carte Synthèse -->
+    <section class="card" aria-label="Synthèse de l'export">
+        <div class="card-head">
+            <h2 class="card-title">Contenu prêt à exporter</h2>
+        </div>
+        <div class="kpis" id="kpiGrid">
+            <div class="kpi"><span class="kpi-label">Bouteilles en cave</span><span class="kpi-value accent nums" id="kpiBottles">–</span></div>
+            <div class="kpi"><span class="kpi-label">Vins actifs</span><span class="kpi-value nums" id="kpiActive">–</span></div>
+            <div class="kpi"><span class="kpi-label">Historique (0 btl)</span><span class="kpi-value nums" id="kpiHistory">–</span></div>
+            <div class="kpi"><span class="kpi-label">Taille du fichier</span><span class="kpi-value gold nums" id="kpiSize">–</span></div>
+        </div>
+        <div class="quality-row" id="qualityRow"></div>
+    </section>
+
+    <!-- Bloc Actions principales -->
+    <section class="actions-stack" aria-label="Actions d'export">
+        <button type="button" class="btn-primary" id="exportBtn" disabled>
+            <span>Exporter et partager cave-sommelier.json</span>
+        </button>
+        <button type="button" class="btn-secondary" id="copyBtn" disabled>
+            <span>Copier le JSON dans le presse-papiers</span>
+        </button>
+    </section>
+
+    <!-- Carte Options d'export -->
+    <section class="card" aria-label="Options d'export">
+        <div class="card-head">
+            <h2 class="card-title">Options d'export</h2>
+        </div>
+        <div class="options-list">
+            <label class="opt-row">
+                <span class="opt-text">
+                    <span class="opt-title">Inclure l'historique (vins bus à 0 btl)</span>
+                    <span class="opt-desc">Recommandé pour les alertes de réapprovisionnement</span>
+                </span>
+                <input type="checkbox" class="opt-check" id="optHistory" checked>
+            </label>
+            <label class="opt-row">
+                <span class="opt-text">
+                    <span class="opt-title">Inclure mes notes « Notes &amp; Rachats »</span>
+                    <span class="opt-desc" id="notesOptDesc">Recherche des notes enregistrées…</span>
+                </span>
+                <input type="checkbox" class="opt-check" id="optNotes" checked>
+            </label>
+            <label class="opt-row">
+                <span class="opt-text">
+                    <span class="opt-title">JSON compact (fichier plus léger)</span>
+                    <span class="opt-desc">Minifie le fichier sur une ligne sans indentation</span>
+                </span>
+                <input type="checkbox" class="opt-check" id="optCompact">
+            </label>
+        </div>
+    </section>
+
+    <!-- Accordéon Aperçu -->
+    <details class="preview-details" id="previewDetails">
+        <summary class="preview-summary">
+            <span>Aperçu du JSON généré</span>
+            <span class="preview-chevron">▼</span>
+        </summary>
+        <div class="preview-body">
+            <p class="preview-note">Extrait : bloc <code>summary</code> et les 2 premiers vins de <code>inCellar</code>.</p>
+            <pre class="json-pre" id="jsonPreview">Chargement…</pre>
+        </div>
+    </details>
+
+    <footer class="app-footer">Export Sommelier · v1.0.0 · Lecture seule</footer>
+</div>
+
+<div class="toast-bar hidden" id="toastBar" role="status" aria-live="polite"></div>
+
+<script>
+(() => {
+    const $ = id => document.getElementById(id);
+    const LOCALE = "fr-FR";
+    const FMT_INT = new Intl.NumberFormat(LOCALE, { maximumFractionDigits: 0 });
+    const STORAGE_LAST_EXPORT = "export-sommelier.lastExport";
+    const STORAGE_RATINGS = "notes-rachats.ratings";
+    const FILE_NAME = "cave-sommelier.json";
+
+    const isDemo = typeof sdk === "undefined" || Boolean(sdk.isMock);
+
+    const appState = {
+        currency: "EUR",
+        rawActive: [],
+        rawHistory: [],
+        notesMap: {},
+        lastExport: null,
+        includeHistory: true,
+        includeNotes: true,
+        compactJson: false,
+        currentJson: "",
+        currentBytes: 0,
+        currentPayload: null
+    };
+
+    /* ---------- Helpers ---------- */
+
+    function el(tag, className, text) {
+        const node = document.createElement(tag);
+        if (className) node.className = className;
+        if (text !== undefined && text !== null) node.textContent = String(text);
+        return node;
+    }
+
+    function toArraySafe(col) {
+        if (!col) return [];
+        if (Array.isArray(col)) return col;
+        if (typeof col.toArray === "function") return col.toArray();
+        return [];
+    }
+
+    function compactObj(obj) {
+        const out = {};
+        for (const [k, v] of Object.entries(obj)) {
+            if (v === null || v === undefined || v === "") continue;
+            if (Array.isArray(v) && v.length === 0) continue;
+            out[k] = v;
+        }
+        return out;
+    }
+
+    function parseTags(raw) {
+        return [...new Set(
+            String(raw || "")
+                .split(",")
+                .map(t => t.trim())
+                .filter(Boolean)
+        )];
+    }
+
+    function fmtYearPeriod(p) {
+        if (!p) return null;
+        const from = typeof p.from === "number" && p.from >= 1900 && p.from <= 2200 ? p.from : null;
+        const to = typeof p.to === "number" && p.to >= 1900 && p.to <= 2200 ? p.to : null;
+        if (!from && !to) return null;
+        if (from && to) return from === to ? String(from) : `${from}-${to}`;
+        return String(from || to);
+    }
+
+    function fmtServiceTemp(p) {
+        if (!p) return null;
+        const from = typeof p.from === "number" && p.from > 0 && p.from <= 40 ? p.from : null;
+        const to = typeof p.to === "number" && p.to > 0 && p.to <= 40 ? p.to : null;
+        if (!from && !to) return null;
+        if (from && to) return from === to ? `${from} °C` : `${from}-${to} °C`;
+        return `${from || to} °C`;
+    }
+
+    function fmtDateFr(ms) {
+        if (!ms) return null;
+        const d = new Date(ms);
+        if (Number.isNaN(d.getTime())) return null;
+        return d.toLocaleDateString(LOCALE, { day: "2-digit", month: "2-digit", year: "numeric" });
+    }
+
+    function fmtIsoDate(d) {
+        const dt = d instanceof Date ? d : new Date(d || Date.now());
+        if (Number.isNaN(dt.getTime())) return new Date().toISOString().slice(0, 10);
+        const y = dt.getFullYear();
+        const m = String(dt.getMonth() + 1).padStart(2, "0");
+        const day = String(dt.getDate()).padStart(2, "0");
+        return `${y}-${m}-${day}`;
+    }
+
+    function byteLength(str) {
+        if (typeof TextEncoder !== "undefined") {
+            return new TextEncoder().encode(str).length;
+        }
+        return unescape(encodeURIComponent(str)).length;
+    }
+
+    function fmtKo(bytes) {
+        if (!bytes) return "0 Ko";
+        const ko = bytes / 1024;
+        return ko < 10 ? `${ko.toFixed(1).replace(".", ",")} Ko` : `${Math.round(ko)} Ko`;
+    }
+
+    function mapMyRating(raw) {
+        if (!raw || typeof raw !== "object") return null;
+        return compactObj({
+            taste: typeof raw.g === "number" && raw.g > 0 ? raw.g : null,
+            qp: typeof raw.qp === "number" && raw.qp > 0 ? raw.qp : null,
+            rebuy: typeof raw.r === "number" && raw.r > 0 ? raw.r : null,
+            maturity: raw.maturity || null,
+            memo: (raw.memo || "").trim() || null
+        });
+    }
+
+    let toastTimer = null;
+    async function showToast(text) {
+        if (!isDemo && typeof sdk !== "undefined") {
+            try {
+                await sdk.dialog.toast(text);
+                return;
+            } catch (err) {
+                // fallback
+            }
+        }
+        const bar = $("toastBar");
+        bar.textContent = text;
+        bar.classList.remove("hidden");
+        clearTimeout(toastTimer);
+        toastTimer = setTimeout(() => bar.classList.add("hidden"), 2600);
+    }
+
+    /* ---------- Chargement Données (Démo & PLOC) ---------- */
+
+    function loadDemoData() {
+        appState.currency = "EUR";
+        try {
+            const saved = localStorage.getItem(STORAGE_LAST_EXPORT);
+            appState.lastExport = saved ? JSON.parse(saved) : null;
+        } catch (err) {
+            appState.lastExport = null;
+        }
+
+        appState.notesMap = {
+            "d3": { g: 3, qp: 3, r: 3, maturity: "peak", memo: "Superbe équilibre sur un magret." },
+            "d7": { g: 3, qp: 3, r: 3, maturity: "peak", memo: "Rapport qualité-prix bluffant, à recommander." }
+        };
+
+        appState.rawActive = [
+            {
+                id: "d1",
+                name: "Domaine Antonin Guyon Volnay 1er Cru Clos des Chênes",
+                cuvee: "Clos des Chênes",
+                vintage: 2014,
+                bottles: 1,
+                format: "75 cl",
+                color: "Rouge",
+                country: "France",
+                region: "Bourgogne",
+                appellation: "Volnay",
+                classification: "1er Cru",
+                grapes: "Pinot Noir",
+                alcohol: 13,
+                servingTemp: "16-17 °C",
+                apogee: "2029",
+                drinkPeriod: "2024-2032",
+                estimatePrice: 55,
+                avgPurchasePrice: 48,
+                rating: 17,
+                tags: ["Vin d'exception", "Mariage", "Hachette"],
+                racks: ["Cave principale — Étagère A"],
+                comments: "Vin scellé de notre mariage — À ouvrir en 2029.\n\nRécompenses : Sélectionné au Guide Hachette 2018"
+            },
+            {
+                id: "d2",
+                name: "M. Chapoutier Hermitage Chante-Alouette",
+                cuvee: "Chante-Alouette",
+                vintage: 2020,
+                bottles: 2,
+                format: "75 cl",
+                color: "Blanc",
+                country: "France",
+                region: "Vallée du Rhône",
+                appellation: "Hermitage",
+                classification: null,
+                grapes: "Marsanne",
+                alcohol: 14,
+                servingTemp: "12-13 °C",
+                apogee: "2027-2032",
+                drinkPeriod: "2024-2034",
+                estimatePrice: 58,
+                avgPurchasePrice: 52,
+                rating: 18,
+                tags: ["Vin d'exception"],
+                racks: ["Cave principale — Étagère B"],
+                comments: "Récompenses : Jeb Dunnuck 96/100, Decanter 95/100"
+            },
+            {
+                id: "d3",
+                name: "Château Lynch-Moussas",
+                cuvee: null,
+                vintage: 2014,
+                bottles: 3,
+                format: "75 cl",
+                color: "Rouge",
+                country: "France",
+                region: "Bordeaux",
+                appellation: "Pauillac",
+                classification: "5ème Cru Classé",
+                grapes: "Cabernet Sauvignon, Merlot",
+                alcohol: 13.5,
+                servingTemp: "17-18 °C",
+                apogee: "2025-2030",
+                drinkPeriod: "2022-2032",
+                estimatePrice: 48,
+                avgPurchasePrice: 42.5,
+                rating: 16.5,
+                tags: ["Grand vin"],
+                racks: ["Cave principale — Casier Bordeaux"],
+                comments: "Récompenses : James Suckling 94/100, Robert Parker 91/100"
+            },
+            {
+                id: "d4",
+                name: "Domaine Garon Côte-Rôtie La Sybarine",
+                cuvee: "La Sybarine",
+                vintage: 2023,
+                bottles: 2,
+                format: "75 cl",
+                color: "Rouge",
+                country: "France",
+                region: "Vallée du Rhône",
+                appellation: "Côte-Rôtie",
+                classification: null,
+                grapes: "Syrah",
+                alcohol: 13.5,
+                servingTemp: "16-17 °C",
+                apogee: "2028-2034",
+                drinkPeriod: "2026-2035",
+                estimatePrice: 49,
+                avgPurchasePrice: 46,
+                rating: null,
+                tags: ["Grand vin", "Hachette"],
+                racks: ["Cave principale — Étagère B"],
+                comments: "Récompenses : Guide Hachette 2026 (1 étoile), James Suckling 93/100"
+            },
+            {
+                id: "d5",
+                name: "Château de Braude",
+                cuvee: null,
+                vintage: 2020,
+                bottles: 6,
+                format: "75 cl",
+                color: "Rouge",
+                country: "France",
+                region: "Bordeaux",
+                appellation: "Haut-Médoc",
+                classification: "Cru Bourgeois",
+                grapes: "Cabernet Sauvignon, Merlot",
+                alcohol: 13.5,
+                servingTemp: "16-18 °C",
+                apogee: "2025-2029",
+                drinkPeriod: "2024-2030",
+                estimatePrice: 19,
+                avgPurchasePrice: 17.5,
+                rating: null,
+                tags: ["Belle bouteille", "Hachette"],
+                racks: ["Cave secondaire — Bas"],
+                comments: "Récompenses : Guide Hachette (2 étoiles), Decanter 92/100"
+            },
+            {
+                id: "d6",
+                name: "Arnoux & Fils Côtes du Rhône Vieux Clocher",
+                cuvee: "Vieux Clocher",
+                vintage: 2024,
+                bottles: 4,
+                format: "75 cl",
+                color: "Rouge",
+                country: "France",
+                region: "Vallée du Rhône",
+                appellation: "Côtes du Rhône",
+                classification: null,
+                grapes: "Grenache, Syrah",
+                alcohol: 14,
+                servingTemp: "15-16 °C",
+                apogee: null,
+                drinkPeriod: "2025-2027",
+                estimatePrice: 9,
+                avgPurchasePrice: 8.5,
+                rating: null,
+                tags: ["Vin de copains", "Hachette"],
+                racks: [],
+                comments: "Récompenses : Guide Hachette 2026 (1 étoile)"
+            }
+        ];
+
+        appState.rawHistory = [
+            {
+                id: "d7",
+                name: "Castelmaure Corbières La Pompadour",
+                vintage: 2022,
+                color: "Rouge",
+                region: "Languedoc-Roussillon",
+                appellation: "Corbières",
+                classification: null,
+                estimatePrice: 11,
+                rating: 16,
+                tags: ["Belle bouteille", "Hachette", "À racheter"],
+                consumed: 3,
+                lastConsumedAt: "2026-11-18"
+            },
+            {
+                id: "d8",
+                name: "Domaine Verret Saint-Bris Sauvignon",
+                vintage: 2024,
+                color: "Blanc",
+                region: "Bourgogne",
+                appellation: "Saint-Bris",
+                classification: null,
+                estimatePrice: 11,
+                rating: null,
+                tags: ["Vin de copains"],
+                consumed: 2,
+                lastConsumedAt: "2026-10-05"
+            }
+        ];
+    }
+
+    async function loadPlocData() {
+        // Premier appel SEUL avant tout Promise.all (demande la permission lecture une seule fois)
+        const info = await sdk.cellar.getInfo();
+        appState.currency = info?.currency || "EUR";
+
+        const [
+            winesCol,
+            countriesCol,
+            regionsCol,
+            appellationsCol,
+            classificationsCol,
+            colorsCol,
+            formatsCol,
+            ordersCol,
+            racksCol,
+            lastExport,
+            storedRatings
+        ] = await Promise.all([
+            sdk.cellar.wine.getAll(),
+            sdk.cellar.country.getAll(),
+            sdk.cellar.region.getAll(),
+            sdk.cellar.appellation.getAll(),
+            sdk.cellar.classification.getAll(),
+            sdk.cellar.color.getAll(),
+            sdk.cellar.bottleFormat.getAll(),
+            sdk.cellar.order.getAll(),
+            sdk.cellar.rack.getAll(),
+            sdk.storage.get(STORAGE_LAST_EXPORT, null),
+            sdk.storage.get(STORAGE_RATINGS, {})
+        ]);
+
+        appState.lastExport = lastExport || null;
+        appState.notesMap = (storedRatings && typeof storedRatings === "object") ? storedRatings : {};
+
+        const toNameMap = col => new Map(toArraySafe(col).map(x => [x.id, x.name || ""]));
+        const countryMap = toNameMap(countriesCol);
+        const regionMap = toNameMap(regionsCol);
+        const appellationMap = toNameMap(appellationsCol);
+        const classificationMap = toNameMap(classificationsCol);
+        const colorMap = toNameMap(colorsCol);
+        const formatMap = toNameMap(formatsCol);
+
+        // Agrégation des mouvements (orders)
+        const orderStats = new Map();
+        for (const o of toArraySafe(ordersCol)) {
+            if (!o || !o.wineId) continue;
+            let st = orderStats.get(o.wineId);
+            if (!st) {
+                st = { prices: [], consumed: 0, lastConsumed: null };
+                orderStats.set(o.wineId, st);
+            }
+            if (typeof o.unitPrice === "number" && o.unitPrice > 0) {
+                st.prices.push(o.unitPrice);
+            }
+            if ((o.consumptions ?? 0) > 0) {
+                st.consumed += o.consumptions;
+                if (o.date instanceof Date && (!st.lastConsumed || o.date > st.lastConsumed)) {
+                    st.lastConsumed = o.date;
+                }
+            }
+        }
+
+        // Emplacements dans les casiers (racks)
+        const racksByWine = new Map();
+        for (const r of toArraySafe(racksCol)) {
+            if (!r) continue;
+            const rackName = r.name || "Casier";
+            const slots = toArraySafe(r.rackItems);
+            for (const slot of slots) {
+                if (!slot) continue;
+                const deleted = Boolean(slot.deleted) || (typeof slot.isDeleted === "function" && slot.isDeleted());
+                if (deleted) continue;
+                const wId = slot.wine?.id ?? slot.wineId;
+                if (!wId) continue;
+                let set = racksByWine.get(wId);
+                if (!set) {
+                    set = new Set();
+                    racksByWine.set(wId, set);
+                }
+                set.add(rackName);
+            }
+        }
+
+        const active = [];
+        const history = [];
+
+        for (const w of toArraySafe(winesCol)) {
+            if (!w) continue;
+            const bottles = w.bottles ?? 0;
+            const st = orderStats.get(w.id);
+            const avgPurchasePrice = st && st.prices.length
+                ? Math.round((st.prices.reduce((a, b) => a + b, 0) / st.prices.length) * 100) / 100
+                : null;
+            const vintage = typeof w.vintage === "number" && w.vintage >= 1900 ? w.vintage : null;
+            const estimatePrice = typeof w.estimatePrice === "number" && w.estimatePrice > 0 ? w.estimatePrice : null;
+            const rating = typeof w.note === "number" && w.note > 0 ? w.note : null;
+            const tags = parseTags(w.tags);
+
+            if (bottles > 0) {
+                active.push({
+                    id: w.id,
+                    name: w.name || "(Sans nom)",
+                    cuvee: (w.cuvee || "").trim() || null,
+                    vintage,
+                    bottles,
+                    format: formatMap.get(w.bottleFormatId) || null,
+                    color: colorMap.get(w.colorId) || null,
+                    country: countryMap.get(w.countryId) || null,
+                    region: regionMap.get(w.regionId) || null,
+                    appellation: appellationMap.get(w.appellationId) || null,
+                    classification: classificationMap.get(w.classificationId) || null,
+                    grapes: (w.grapes || "").trim() || null,
+                    alcohol: typeof w.degree === "number" && w.degree > 0 ? w.degree : null,
+                    servingTemp: fmtServiceTemp(w.service),
+                    apogee: fmtYearPeriod(w.apogee),
+                    drinkPeriod: fmtYearPeriod(w.drinkPeriod),
+                    estimatePrice,
+                    avgPurchasePrice,
+                    rating,
+                    tags,
+                    racks: racksByWine.has(w.id) ? [...racksByWine.get(w.id)] : [],
+                    comments: (w.comments || "").trim() || null
+                });
+            } else {
+                history.push({
+                    id: w.id,
+                    name: w.name || "(Sans nom)",
+                    vintage,
+                    color: colorMap.get(w.colorId) || null,
+                    region: regionMap.get(w.regionId) || null,
+                    appellation: appellationMap.get(w.appellationId) || null,
+                    classification: classificationMap.get(w.classificationId) || null,
+                    estimatePrice,
+                    rating,
+                    tags,
+                    consumed: st?.consumed > 0 ? st.consumed : null,
+                    lastConsumedAt: st?.lastConsumed ? fmtIsoDate(st.lastConsumed) : null
+                });
+            }
+        }
+
+        appState.rawActive = active;
+        appState.rawHistory = history;
+    }
+
+    /* ---------- Construction du JSON ---------- */
+
+    function sortWines(a, b) {
+        return (a.region || "").localeCompare(b.region || "", LOCALE)
+            || (a.name || "").localeCompare(b.name || "", LOCALE)
+            || (a.vintage || 0) - (b.vintage || 0);
+    }
+
+    function rebuildPayload() {
+        const now = new Date();
+
+        const inCellar = appState.rawActive
+            .map(w => {
+                const myRating = appState.includeNotes ? mapMyRating(appState.notesMap[w.id]) : null;
+                return compactObj({
+                    id: w.id,
+                    name: w.name,
+                    cuvee: w.cuvee,
+                    vintage: w.vintage,
+                    bottles: w.bottles,
+                    format: w.format,
+                    color: w.color,
+                    country: w.country,
+                    region: w.region,
+                    appellation: w.appellation,
+                    classification: w.classification,
+                    grapes: w.grapes,
+                    alcohol: w.alcohol,
+                    servingTemp: w.servingTemp,
+                    apogee: w.apogee,
+                    drinkPeriod: w.drinkPeriod,
+                    estimatePrice: w.estimatePrice,
+                    avgPurchasePrice: w.avgPurchasePrice,
+                    rating: w.rating,
+                    tags: w.tags,
+                    racks: w.racks,
+                    myRating: myRating && Object.keys(myRating).length ? myRating : null,
+                    comments: w.comments
+                });
+            })
+            .sort(sortWines);
+
+        const history = appState.includeHistory
+            ? appState.rawHistory
+                .map(w => {
+                    const myRating = appState.includeNotes ? mapMyRating(appState.notesMap[w.id]) : null;
+                    return compactObj({
+                        name: w.name,
+                        vintage: w.vintage,
+                        color: w.color,
+                        region: w.region,
+                        appellation: w.appellation,
+                        classification: w.classification,
+                        estimatePrice: w.estimatePrice,
+                        rating: w.rating,
+                        tags: w.tags,
+                        consumed: w.consumed,
+                        lastConsumedAt: w.lastConsumedAt,
+                        myRating: myRating && Object.keys(myRating).length ? myRating : null
+                    });
+                })
+                .sort(sortWines)
+            : [];
+
+        const activeBottles = appState.rawActive.reduce((s, w) => s + (w.bottles || 0), 0);
+        const estimatedValue = Math.round(
+            appState.rawActive.reduce((s, w) => s + ((w.estimatePrice || 0) * (w.bottles || 0)), 0)
+        );
+
+        const payload = {
+            exportedAt: fmtIsoDate(now),
+            exportedAtIso: now.toISOString(),
+            currency: appState.currency,
+            summary: {
+                activeBottles,
+                activeWines: inCellar.length,
+                historyWines: history.length,
+                estimatedValue
+            },
+            inCellar
+        };
+
+        if (appState.includeHistory) {
+            payload.history = history;
+        }
+
+        const jsonText = appState.compactJson
+            ? JSON.stringify(payload)
+            : JSON.stringify(payload, null, 2);
+
+        appState.currentPayload = payload;
+        appState.currentJson = jsonText;
+        appState.currentBytes = byteLength(jsonText);
+    }
+
+    /* ---------- Rendu UI ---------- */
+
+    function renderDemoBanner() {
+        const host = $("demoBannerHost");
+        host.innerHTML = "";
+        if (!isDemo) return;
+        const bar = el("div", "demo-banner");
+        const left = el("div", "demo-left");
+        left.append(el("span", "demo-dot"), el("span", "", "Mode aperçu — ouvre cette page dans PLOC pour exporter ta vraie cave."));
+        const close = el("button", "icon-btn", "✕");
+        close.type = "button";
+        close.setAttribute("aria-label", "Fermer");
+        close.addEventListener("click", () => bar.remove());
+        bar.append(left, close);
+        host.append(bar);
+    }
+
+    function renderAll() {
+        rebuildPayload();
+
+        // Sous-titre dernier export
+        const lastDate = appState.lastExport?.at ? fmtDateFr(appState.lastExport.at) : null;
+        $("subtitle").textContent = lastDate
+            ? `Dernier export : ${lastDate}`
+            : "Aucun export enregistré";
+
+        // KPIs 2x2
+        const sum = appState.currentPayload.summary;
+        $("kpiBottles").textContent = FMT_INT.format(sum.activeBottles);
+        $("kpiActive").textContent = FMT_INT.format(sum.activeWines);
+        $("kpiHistory").textContent = appState.includeHistory
+            ? FMT_INT.format(sum.historyWines)
+            : "Exclu";
+        $("kpiSize").textContent = fmtKo(appState.currentBytes);
+
+        // Badges contrôle qualité
+        const withApogee = appState.rawActive.filter(w => Boolean(w.apogee || w.drinkPeriod)).length;
+        const withService = appState.rawActive.filter(w => Boolean(w.servingTemp)).length;
+        const withRacks = appState.rawActive.filter(w => Array.isArray(w.racks) && w.racks.length > 0).length;
+        const withMariage = appState.rawActive.filter(w => w.tags.some(t => t.toLowerCase() === "mariage")).length;
+
+        const qRow = $("qualityRow");
+        qRow.innerHTML = "";
+        qRow.append(
+            el("span", `q-badge nums ${withApogee > 0 ? "ok" : ""}`, `${FMT_INT.format(withApogee)} avec apogée`),
+            el("span", `q-badge nums ${withService > 0 ? "ok" : ""}`, `${FMT_INT.format(withService)} avec T° service`),
+            el("span", `q-badge nums ${withRacks > 0 ? "gold" : ""}`, `${FMT_INT.format(withRacks)} en casier`)
+        );
+        if (withMariage > 0) {
+            qRow.append(el("span", "q-badge accent nums", `${FMT_INT.format(withMariage)} protégé Mariage`));
+        }
+
+        // Description de l'option Notes & Rachats
+        const notesCount = Object.keys(appState.notesMap || {}).length;
+        $("notesOptDesc").textContent = notesCount > 0
+            ? `${FMT_INT.format(notesCount)} note${notesCount > 1 ? "s" : ""} trouvée${notesCount > 1 ? "s" : ""} dans PLOC`
+            : "Aucune note « Notes & Rachats » trouvée pour le moment";
+
+        // Aperçu JSON (summary + 2 premiers vins actifs)
+        const previewObj = {
+            exportedAt: appState.currentPayload.exportedAt,
+            currency: appState.currentPayload.currency,
+            summary: appState.currentPayload.summary,
+            inCellar: appState.currentPayload.inCellar.slice(0, 2)
+        };
+        $("jsonPreview").textContent = JSON.stringify(previewObj, null, 2);
+
+        $("exportBtn").disabled = false;
+        $("copyBtn").disabled = false;
+    }
+
+    /* ---------- Actions Export & Copie ---------- */
+
+    async function handleExport() {
+        const btn = $("exportBtn");
+        btn.disabled = true;
+        rebuildPayload();
+
+        const meta = {
+            at: Date.now(),
+            activeBottles: appState.currentPayload.summary.activeBottles,
+            activeWines: appState.currentPayload.summary.activeWines,
+            historyWines: appState.currentPayload.summary.historyWines,
+            sizeBytes: appState.currentBytes
+        };
+
+        try {
+            if (isDemo) {
+                const blob = new Blob([appState.currentJson], { type: "application/json;charset=utf-8" });
+                const url = URL.createObjectURL(blob);
+                const a = document.createElement("a");
+                a.href = url;
+                a.download = FILE_NAME;
+                document.body.appendChild(a);
+                a.click();
+                a.remove();
+                setTimeout(() => URL.revokeObjectURL(url), 1000);
+
+                appState.lastExport = meta;
+                try {
+                    localStorage.setItem(STORAGE_LAST_EXPORT, JSON.stringify(meta));
+                } catch (err) {
+                    // ignore
+                }
+                renderAll();
+                await showToast(`Fichier ${FILE_NAME} téléchargé (${fmtKo(appState.currentBytes)})`);
+                return;
+            }
+
+            const file = await sdk.files.writeText(FILE_NAME, appState.currentJson);
+            if (!file) {
+                await sdk.dialog.alert({
+                    title: "Erreur d'export",
+                    message: `Impossible de créer le fichier ${FILE_NAME}.`
+                });
+                return;
+            }
+
+            await sdk.ui.shareFiles(file.path);
+
+            try {
+                await sdk.haptics.success();
+            } catch (err) {
+                // ignore haptics error
+            }
+
+            appState.lastExport = meta;
+            try {
+                await sdk.storage.set(STORAGE_LAST_EXPORT, meta);
+            } catch (err) {
+                // ignore storage write error in read-only mode
+            }
+
+            renderAll();
+            await showToast(`Export prêt (${fmtKo(appState.currentBytes)})`);
+        } catch (err) {
+            await showToast("Erreur lors de l'export : " + (err?.message || "inconnue"));
+        } finally {
+            btn.disabled = false;
+        }
+    }
+
+    async function handleCopy() {
+        rebuildPayload();
+        if (!isDemo && typeof sdk !== "undefined") {
+            try {
+                await sdk.clipboard.copy(appState.currentJson);
+                await showToast("JSON copié dans le presse-papiers");
+                return;
+            } catch (err) {
+                // fallback below
+            }
+        }
+
+        try {
+            const ta = document.createElement("textarea");
+            ta.value = appState.currentJson;
+            ta.style.position = "fixed";
+            ta.style.opacity = "0";
+            document.body.appendChild(ta);
+            ta.select();
+            document.execCommand("copy");
+            ta.remove();
+            await showToast("JSON copié dans le presse-papiers");
+        } catch (err) {
+            await showToast("Impossible de copier le JSON.");
+        }
+    }
+
+    /* ---------- Initialisation ---------- */
+
+    function bindEvents() {
+        $("exportBtn").addEventListener("click", handleExport);
+        $("copyBtn").addEventListener("click", handleCopy);
+
+        $("optHistory").addEventListener("change", e => {
+            appState.includeHistory = e.target.checked;
+            renderAll();
+        });
+        $("optNotes").addEventListener("change", e => {
+            appState.includeNotes = e.target.checked;
+            renderAll();
+        });
+        $("optCompact").addEventListener("change", e => {
+            appState.compactJson = e.target.checked;
+            renderAll();
+        });
+    }
+
+    async function init() {
+        bindEvents();
+        if (isDemo) {
+            loadDemoData();
+        } else {
+            await loadPlocData();
+        }
+        renderDemoBanner();
+        renderAll();
+    }
+
+    init().catch(error => {
+        if (error && error.code === "PERMISSION_DENIED" && typeof sdk !== "undefined") {
+            return sdk.ui.closeWindow();
+        }
+        $("subtitle").textContent = "Erreur : " + (error?.message || "impossible de charger la cave.");
+    });
+})();
+</script>
+</body>
+</html>

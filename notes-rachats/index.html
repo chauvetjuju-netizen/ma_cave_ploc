@@ -1,0 +1,2817 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+<meta name="ploc:name" content="Notes & Rachats">
+<meta name="ploc:icon" content="tasting">
+<meta name="description" content="Notation rapide des vins bus (goût, qualité/prix, rachat, maturité) et suivi des bouteilles restantes et rachats.">
+<meta name="ploc:version" content="1.2.0">
+<meta name="ploc:category" content="tasting">
+<meta name="ploc:permissions" content="write">
+<title>Notes &amp; Rachats</title>
+<style>
+    :root {
+        color-scheme: light dark;
+        --bg: #f5f0eb;
+        --card: #ffffff;
+        --card-subtle: #faf7f3;
+        --border: #e8dfd6;
+        --text: #262324;
+        --muted: #756b6e;
+        --accent: #7b2d42;
+        --accent-soft: rgba(123, 45, 66, 0.11);
+        --gold: #c9a24b;
+        --gold-soft: rgba(201, 162, 75, 0.16);
+        --track: #efe8e0;
+        --shadow: 0 2px 8px rgba(38, 35, 36, 0.06);
+
+        --ok: #2d7a4f;
+        --ok-soft: rgba(45, 122, 79, 0.12);
+        --danger: #b53838;
+        --danger-soft: rgba(181, 56, 56, 0.12);
+        --warn: #b06a1a;
+        --warn-soft: rgba(176, 106, 26, 0.14);
+        --young: #4a5c8a;
+        --young-soft: rgba(74, 92, 138, 0.13);
+
+        --radius: 16px;
+        --radius-sm: 11px;
+    }
+
+    @media (prefers-color-scheme: dark) {
+        :root {
+            --bg: #161415;
+            --card: #232021;
+            --card-subtle: #2c2829;
+            --border: #3a3436;
+            --text: #f3eeec;
+            --muted: #a69c9f;
+            --accent: #d86c87;
+            --accent-soft: rgba(216, 108, 135, 0.18);
+            --gold: #e0b960;
+            --gold-soft: rgba(224, 185, 96, 0.18);
+            --track: #352f31;
+            --shadow: 0 3px 12px rgba(0, 0, 0, 0.35);
+
+            --ok: #67c58f;
+            --ok-soft: rgba(103, 197, 143, 0.18);
+            --danger: #ef6b6b;
+            --danger-soft: rgba(239, 107, 107, 0.18);
+            --warn: #ebb05a;
+            --warn-soft: rgba(235, 176, 90, 0.18);
+            --young: #8ba3de;
+            --young-soft: rgba(139, 163, 222, 0.18);
+        }
+    }
+
+    *, *::before, *::after {
+        box-sizing: border-box;
+    }
+
+    html {
+        -webkit-text-size-adjust: 100%;
+    }
+
+    body {
+        font-family: -apple-system, system-ui, BlinkMacSystemFont, "Segoe UI", Roboto, Arial, sans-serif;
+        margin: 0;
+        padding: 12px 14px calc(24px + env(safe-area-inset-bottom));
+        background: var(--bg);
+        color: var(--text);
+        line-height: 1.4;
+        overflow-x: hidden;
+    }
+
+    .app {
+        max-width: 540px;
+        margin: 0 auto;
+    }
+
+    .nums {
+        font-variant-numeric: tabular-nums;
+    }
+
+    .hidden {
+        display: none !important;
+    }
+
+    /* ---------- Header & Banners ---------- */
+    .header {
+        margin-bottom: 10px;
+    }
+
+    .header-top {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 8px;
+        flex-wrap: wrap;
+    }
+
+    h1 {
+        margin: 0;
+        font-size: 1.42rem;
+        font-weight: 750;
+        letter-spacing: -0.02em;
+        color: var(--accent);
+    }
+
+    .subtitle {
+        margin: 3px 0 0;
+        font-size: 0.84rem;
+        color: var(--muted);
+    }
+
+    .alert-pill {
+        appearance: none;
+        border: 1px solid transparent;
+        background: var(--danger-soft);
+        color: var(--danger);
+        font: inherit;
+        font-size: 0.74rem;
+        font-weight: 700;
+        padding: 5px 10px;
+        border-radius: 999px;
+        cursor: pointer;
+        display: inline-flex;
+        align-items: center;
+        gap: 4px;
+    }
+
+    .demo-banner {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 8px;
+        margin-top: 10px;
+        padding: 8px 12px;
+        border-radius: 12px;
+        background: var(--gold-soft);
+        border: 1px solid var(--border);
+        font-size: 0.79rem;
+        color: var(--text);
+    }
+
+    .demo-left {
+        display: flex;
+        align-items: center;
+        gap: 8px;
+        min-width: 0;
+    }
+
+    .demo-dot {
+        width: 8px;
+        height: 8px;
+        border-radius: 50%;
+        background: var(--gold);
+        flex-shrink: 0;
+    }
+
+    .icon-btn {
+        appearance: none;
+        border: 0;
+        background: transparent;
+        color: var(--muted);
+        min-width: 40px;
+        min-height: 40px;
+        border-radius: 50%;
+        cursor: pointer;
+        font-size: 0.95rem;
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        flex-shrink: 0;
+    }
+
+    /* ---------- Sticky 4-Tab Segmented Bar ---------- */
+    .tabs-bar {
+        position: sticky;
+        top: 0;
+        z-index: 20;
+        background: var(--bg);
+        padding: 6px 0 12px;
+    }
+
+    .segmented {
+        display: grid;
+        grid-template-columns: repeat(4, minmax(0, 1fr));
+        gap: 3px;
+        padding: 4px;
+        border-radius: 13px;
+        background: var(--track);
+        border: 1px solid var(--border);
+    }
+
+    .seg-btn {
+        appearance: none;
+        border: 0;
+        background: transparent;
+        color: var(--muted);
+        font: inherit;
+        font-size: 0.74rem;
+        font-weight: 650;
+        min-height: 44px;
+        padding: 4px 2px;
+        border-radius: 10px;
+        cursor: pointer;
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        justify-content: center;
+        gap: 2px;
+        transition: background 0.15s ease, color 0.15s ease;
+    }
+
+    .seg-btn.active {
+        background: var(--card);
+        color: var(--accent);
+        box-shadow: 0 1px 4px rgba(0, 0, 0, 0.08);
+    }
+
+    .seg-count {
+        font-size: 0.68rem;
+        padding: 1px 6px;
+        border-radius: 999px;
+        background: var(--accent-soft);
+        color: var(--accent);
+        line-height: 1.25;
+    }
+
+    .seg-btn:not(.active) .seg-count {
+        background: rgba(128, 128, 128, 0.14);
+        color: var(--muted);
+    }
+
+    /* ---------- Common Layout & Cards ---------- */
+    .stack {
+        display: flex;
+        flex-direction: column;
+        gap: 12px;
+    }
+
+    .card {
+        background: var(--card);
+        border: 1px solid var(--border);
+        border-radius: var(--radius);
+        padding: 14px;
+        box-shadow: var(--shadow);
+        min-width: 0;
+    }
+
+    .section-title {
+        margin: 6px 0 2px;
+        font-size: 0.75rem;
+        font-weight: 750;
+        text-transform: uppercase;
+        letter-spacing: 0.06em;
+        color: var(--muted);
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+    }
+
+    .section-title.danger { color: var(--danger); }
+    .section-title.ok { color: var(--ok); }
+    .section-title.young { color: var(--young); }
+
+    .empty-card {
+        text-align: center;
+        padding: 24px 16px;
+    }
+
+    .empty-icon {
+        font-size: 2rem;
+        margin-bottom: 6px;
+    }
+
+    .empty-title {
+        margin: 0 0 4px;
+        font-size: 0.98rem;
+        font-weight: 700;
+    }
+
+    .empty-text {
+        margin: 0 0 14px;
+        font-size: 0.84rem;
+        color: var(--muted);
+    }
+
+    /* ---------- Pills & Toolbars ---------- */
+    .pills-row {
+        display: flex;
+        gap: 6px;
+        overflow-x: auto;
+        -webkit-overflow-scrolling: touch;
+        padding-bottom: 2px;
+        scrollbar-width: none;
+    }
+
+    .pills-row::-webkit-scrollbar {
+        display: none;
+    }
+
+    .pill-btn {
+        appearance: none;
+        border: 1px solid var(--border);
+        background: var(--card);
+        color: var(--text);
+        font: inherit;
+        font-size: 0.79rem;
+        font-weight: 600;
+        padding: 0 12px;
+        min-height: 40px;
+        border-radius: 999px;
+        cursor: pointer;
+        white-space: nowrap;
+        flex-shrink: 0;
+    }
+
+    .pill-btn.active {
+        background: var(--accent);
+        border-color: var(--accent);
+        color: #ffffff;
+    }
+
+    .checkpoint-bar {
+        display: flex;
+        flex-wrap: wrap;
+        align-items: center;
+        justify-content: space-between;
+        gap: 8px;
+        padding: 10px 12px;
+        border-radius: 13px;
+        background: var(--card);
+        border: 1px solid var(--border);
+        font-size: 0.8rem;
+    }
+
+    .checkpoint-info {
+        display: flex;
+        flex-direction: column;
+        gap: 2px;
+        min-width: 0;
+    }
+
+    .checkpoint-label {
+        font-weight: 700;
+        color: var(--text);
+    }
+
+    .checkpoint-sub {
+        font-size: 0.74rem;
+        color: var(--muted);
+    }
+
+    .checkpoint-actions {
+        display: flex;
+        gap: 6px;
+        flex-wrap: wrap;
+    }
+
+    .mini-btn {
+        appearance: none;
+        border: 1px solid var(--border);
+        background: var(--card-subtle);
+        color: var(--text);
+        font: inherit;
+        font-size: 0.75rem;
+        font-weight: 650;
+        min-height: 36px;
+        padding: 0 10px;
+        border-radius: 9px;
+        cursor: pointer;
+    }
+
+    .mini-btn.accent {
+        border-color: var(--accent);
+        background: var(--accent-soft);
+        color: var(--accent);
+    }
+
+    .mini-btn.danger {
+        border-color: transparent;
+        background: var(--danger-soft);
+        color: var(--danger);
+    }
+
+    .toolbar-between {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 8px;
+        flex-wrap: wrap;
+    }
+
+    .checkbox-label {
+        display: inline-flex;
+        align-items: center;
+        gap: 7px;
+        font-size: 0.8rem;
+        color: var(--muted);
+        min-height: 40px;
+        cursor: pointer;
+    }
+
+    .checkbox-label input {
+        width: 18px;
+        height: 18px;
+        accent-color: var(--accent);
+    }
+
+    /* ---------- Buttons ---------- */
+    .btn-primary {
+        appearance: none;
+        border: 0;
+        background: var(--accent);
+        color: #ffffff;
+        font: inherit;
+        font-size: 0.87rem;
+        font-weight: 650;
+        min-height: 44px;
+        padding: 10px 14px;
+        border-radius: 11px;
+        cursor: pointer;
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        gap: 6px;
+    }
+
+    .btn-primary:disabled {
+        opacity: 0.45;
+        cursor: not-allowed;
+    }
+
+    .btn-secondary {
+        appearance: none;
+        border: 1px solid var(--border);
+        background: var(--card-subtle);
+        color: var(--text);
+        font: inherit;
+        font-size: 0.84rem;
+        font-weight: 650;
+        min-height: 44px;
+        padding: 10px 14px;
+        border-radius: 11px;
+        cursor: pointer;
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        gap: 6px;
+    }
+
+    .link-btn {
+        appearance: none;
+        border: 0;
+        background: transparent;
+        color: var(--accent);
+        font: inherit;
+        font-size: 0.8rem;
+        font-weight: 650;
+        min-height: 36px;
+        padding: 4px 6px;
+        cursor: pointer;
+    }
+
+    /* ---------- Wine Header inside Cards ---------- */
+    .wine-head {
+        display: flex;
+        align-items: flex-start;
+        gap: 10px;
+        margin-bottom: 10px;
+    }
+
+    .color-dot {
+        width: 12px;
+        height: 12px;
+        border-radius: 50%;
+        margin-top: 5px;
+        flex-shrink: 0;
+        border: 1px solid rgba(128, 128, 128, 0.3);
+    }
+
+    .wine-head-main {
+        flex: 1;
+        min-width: 0;
+    }
+
+    .wine-title-row {
+        display: flex;
+        align-items: baseline;
+        gap: 6px;
+        flex-wrap: wrap;
+    }
+
+    .wine-name {
+        font-size: 0.96rem;
+        font-weight: 700;
+        line-height: 1.3;
+    }
+
+    .wine-vintage {
+        font-size: 0.82rem;
+        font-weight: 750;
+        color: var(--accent);
+    }
+
+    .wine-sub {
+        font-size: 0.78rem;
+        color: var(--muted);
+        margin-top: 2px;
+    }
+
+    .badges-row {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 5px;
+        margin-top: 6px;
+    }
+
+    .badge {
+        display: inline-flex;
+        align-items: center;
+        gap: 4px;
+        padding: 2px 8px;
+        border-radius: 999px;
+        font-size: 0.71rem;
+        font-weight: 700;
+        background: var(--track);
+        color: var(--muted);
+        white-space: nowrap;
+    }
+
+    .badge.big {
+        font-size: 0.78rem;
+        padding: 4px 10px;
+    }
+
+    .badge.zero { background: var(--danger-soft); color: var(--danger); }
+    .badge.ok { background: var(--ok-soft); color: var(--ok); }
+    .badge.gold { background: var(--gold-soft); color: var(--gold); }
+    .badge.accent { background: var(--accent-soft); color: var(--accent); }
+    .badge.warn { background: var(--warn-soft); color: var(--warn); }
+    .badge.young { background: var(--young-soft); color: var(--young); }
+
+    /* ---------- 3x3 Rating & Maturity Controls ---------- */
+    .criteria-list {
+        display: flex;
+        flex-direction: column;
+        gap: 10px;
+        margin: 10px 0;
+    }
+
+    .criterion-row {
+        display: flex;
+        flex-direction: column;
+        gap: 5px;
+    }
+
+    .criterion-label {
+        font-size: 0.74rem;
+        font-weight: 700;
+        text-transform: uppercase;
+        letter-spacing: 0.05em;
+        color: var(--muted);
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+    }
+
+    .stars-grid {
+        display: grid;
+        grid-template-columns: repeat(3, minmax(0, 1fr));
+        gap: 6px;
+    }
+
+    .star-btn {
+        appearance: none;
+        border: 1px solid var(--border);
+        background: var(--card-subtle);
+        color: var(--text);
+        font: inherit;
+        min-height: 46px;
+        padding: 6px 4px;
+        border-radius: 10px;
+        cursor: pointer;
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        justify-content: center;
+        gap: 2px;
+        transition: border-color 0.12s ease, background 0.12s ease;
+    }
+
+    .star-btn .s-icons {
+        font-size: 0.85rem;
+        color: var(--gold);
+        letter-spacing: 1px;
+        line-height: 1;
+    }
+
+    .star-btn .s-txt {
+        font-size: 0.71rem;
+        font-weight: 600;
+        color: var(--muted);
+        line-height: 1.15;
+        text-align: center;
+    }
+
+    .star-btn.selected {
+        border-color: var(--gold);
+        background: var(--gold-soft);
+    }
+
+    .star-btn.selected .s-txt {
+        color: var(--text);
+        font-weight: 700;
+    }
+
+    /* Maturity Pills */
+    .mat-btn {
+        appearance: none;
+        border: 1px solid var(--border);
+        background: var(--card-subtle);
+        color: var(--text);
+        font: inherit;
+        min-height: 50px;
+        padding: 6px 4px;
+        border-radius: 10px;
+        cursor: pointer;
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        justify-content: center;
+        gap: 2px;
+        text-align: center;
+        transition: border-color 0.12s ease, background 0.12s ease;
+    }
+
+    .mat-btn .m-title {
+        font-size: 0.74rem;
+        font-weight: 700;
+        line-height: 1.15;
+    }
+
+    .mat-btn .m-hint {
+        font-size: 0.66rem;
+        color: var(--muted);
+        line-height: 1.15;
+    }
+
+    .mat-btn.selected-young {
+        border-color: var(--young);
+        background: var(--young-soft);
+        color: var(--young);
+    }
+
+    .mat-btn.selected-peak {
+        border-color: var(--ok);
+        background: var(--ok-soft);
+        color: var(--ok);
+    }
+
+    .mat-btn.selected-past {
+        border-color: var(--danger);
+        background: var(--danger-soft);
+        color: var(--danger);
+    }
+
+    .mat-btn[class*="selected-"] .m-hint {
+        color: inherit;
+        opacity: 0.9;
+    }
+
+    .takeaway-box {
+        font-size: 0.78rem;
+        font-weight: 650;
+        padding: 8px 10px;
+        border-radius: 10px;
+        margin-top: 2px;
+    }
+
+    .takeaway-box.young { background: var(--young-soft); color: var(--young); }
+    .takeaway-box.peak { background: var(--ok-soft); color: var(--ok); }
+    .takeaway-box.past { background: var(--danger-soft); color: var(--danger); }
+
+    .memo-input {
+        width: 100%;
+        min-height: 44px;
+        padding: 9px 11px;
+        border-radius: 10px;
+        border: 1px solid var(--border);
+        background: var(--card-subtle);
+        color: var(--text);
+        font: inherit;
+        font-size: 0.85rem;
+    }
+
+    .sync-toggle {
+        display: flex;
+        align-items: flex-start;
+        gap: 8px;
+        font-size: 0.8rem;
+        font-weight: 600;
+        color: var(--text);
+        padding: 6px 0;
+        cursor: pointer;
+    }
+
+    .sync-toggle input {
+        width: 18px;
+        height: 18px;
+        margin-top: 1px;
+        accent-color: var(--accent);
+        flex-shrink: 0;
+    }
+
+    .window-adjust-box {
+        background: var(--card-subtle);
+        border: 1px solid var(--border);
+        border-radius: 10px;
+        padding: 8px 10px;
+        margin-top: 4px;
+    }
+
+    .sync-hint {
+        font-size: 0.74rem;
+        color: var(--muted);
+        margin: 8px 0 10px;
+        padding: 7px 10px;
+        border-radius: 9px;
+        background: var(--card-subtle);
+        border: 1px dashed var(--border);
+    }
+
+    .card-actions {
+        display: flex;
+        gap: 8px;
+        align-items: center;
+    }
+
+    .card-actions .btn-primary {
+        flex: 1;
+    }
+
+    /* ---------- Tab 2 Budget & Actions ---------- */
+    .budget-bar {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 10px;
+        padding: 10px 12px;
+        border-radius: 12px;
+        background: var(--card);
+        border: 1px solid var(--border);
+        font-size: 0.82rem;
+    }
+
+    .budget-total {
+        font-size: 0.96rem;
+        font-weight: 750;
+        color: var(--accent);
+        white-space: nowrap;
+    }
+
+    .actions-pair {
+        display: grid;
+        grid-template-columns: 1fr auto;
+        gap: 8px;
+    }
+
+    /* ---------- Tab 3 Maturity KPIs ---------- */
+    .mat-kpis {
+        display: grid;
+        grid-template-columns: repeat(3, minmax(0, 1fr));
+        gap: 8px;
+    }
+
+    .mat-kpi-btn {
+        appearance: none;
+        border: 1px solid var(--border);
+        background: var(--card);
+        color: var(--text);
+        font: inherit;
+        border-radius: 13px;
+        padding: 10px 6px;
+        min-height: 68px;
+        cursor: pointer;
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        justify-content: center;
+        gap: 3px;
+        box-shadow: var(--shadow);
+        text-align: center;
+    }
+
+    .mat-kpi-num {
+        font-size: 1.25rem;
+        font-weight: 750;
+        line-height: 1;
+    }
+
+    .mat-kpi-lbl {
+        font-size: 0.7rem;
+        font-weight: 650;
+        color: var(--muted);
+    }
+
+    .mat-kpi-btn.past .mat-kpi-num { color: var(--danger); }
+    .mat-kpi-btn.peak .mat-kpi-num { color: var(--ok); }
+    .mat-kpi-btn.young .mat-kpi-num { color: var(--young); }
+    .mat-kpi-btn.active { border-color: var(--accent); background: var(--accent-soft); }
+
+    /* ---------- Compact Score Display ---------- */
+    .scores-strip {
+        display: grid;
+        grid-template-columns: repeat(3, 1fr);
+        gap: 6px;
+        margin: 8px 0;
+    }
+
+    .score-box {
+        background: var(--card-subtle);
+        border: 1px solid var(--border);
+        border-radius: 9px;
+        padding: 6px 8px;
+        text-align: center;
+    }
+
+    .score-box-lbl {
+        font-size: 0.66rem;
+        text-transform: uppercase;
+        letter-spacing: 0.04em;
+        color: var(--muted);
+    }
+
+    .score-box-stars {
+        font-size: 0.82rem;
+        color: var(--gold);
+        margin-top: 2px;
+    }
+
+    .memo-quote {
+        font-size: 0.82rem;
+        color: var(--text);
+        background: var(--card-subtle);
+        border-left: 3px solid var(--gold);
+        padding: 6px 10px;
+        border-radius: 0 8px 8px 0;
+        margin: 8px 0;
+    }
+
+    .card-footer-row {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 6px;
+        margin-top: 8px;
+        padding-top: 8px;
+        border-top: 1px solid var(--border);
+        flex-wrap: wrap;
+    }
+
+    /* ---------- Search & Sort ---------- */
+    .search-row {
+        display: flex;
+        gap: 8px;
+        align-items: center;
+    }
+
+    .search-input {
+        flex: 1;
+        min-height: 44px;
+        padding: 10px 12px;
+        border-radius: 11px;
+        border: 1px solid var(--border);
+        background: var(--card);
+        color: var(--text);
+        font: inherit;
+        font-size: 0.86rem;
+    }
+
+    .sort-select {
+        min-height: 44px;
+        padding: 0 8px;
+        border-radius: 11px;
+        border: 1px solid var(--border);
+        background: var(--card);
+        color: var(--text);
+        font: inherit;
+        font-size: 0.78rem;
+    }
+
+    /* ---------- Bottom Sheet ---------- */
+    .sheet-backdrop {
+        position: fixed;
+        inset: 0;
+        background: rgba(0, 0, 0, 0.52);
+        display: none;
+        align-items: flex-end;
+        justify-content: center;
+        z-index: 100;
+    }
+
+    .sheet-backdrop.open {
+        display: flex;
+    }
+
+    .sheet {
+        width: 100%;
+        max-width: 540px;
+        background: var(--card);
+        border-top: 1px solid var(--border);
+        border-radius: 20px 20px 0 0;
+        padding: 10px 16px calc(20px + env(safe-area-inset-bottom));
+        box-shadow: 0 -10px 30px rgba(0, 0, 0, 0.28);
+        max-height: 88vh;
+        overflow-y: auto;
+    }
+
+    .sheet-handle {
+        width: 38px;
+        height: 4px;
+        border-radius: 999px;
+        background: var(--border);
+        margin: 0 auto 10px;
+    }
+
+    .sheet-head {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 10px;
+        margin-bottom: 12px;
+    }
+
+    .sheet-title {
+        margin: 0;
+        font-size: 1.05rem;
+        font-weight: 750;
+    }
+
+    .sheet-close {
+        appearance: none;
+        border: 0;
+        background: var(--track);
+        color: var(--text);
+        min-width: 44px;
+        min-height: 44px;
+        border-radius: 50%;
+        font-size: 1rem;
+        cursor: pointer;
+        flex-shrink: 0;
+    }
+
+    .picker-list {
+        list-style: none;
+        margin: 10px 0 0;
+        padding: 0;
+        display: flex;
+        flex-direction: column;
+        gap: 6px;
+    }
+
+    .picker-item-btn {
+        appearance: none;
+        width: 100%;
+        text-align: left;
+        font: inherit;
+        color: var(--text);
+        background: var(--card-subtle);
+        border: 1px solid var(--border);
+        border-radius: 11px;
+        padding: 10px 12px;
+        min-height: 48px;
+        cursor: pointer;
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 8px;
+    }
+
+    /* ---------- Demo Fallback Dialog & Toast ---------- */
+    .dialog-backdrop {
+        position: fixed;
+        inset: 0;
+        background: rgba(0, 0, 0, 0.55);
+        display: none;
+        align-items: center;
+        justify-content: center;
+        padding: 20px;
+        z-index: 200;
+    }
+
+    .dialog-backdrop.open {
+        display: flex;
+    }
+
+    .dialog-box {
+        width: 100%;
+        max-width: 360px;
+        background: var(--card);
+        border: 1px solid var(--border);
+        border-radius: 16px;
+        padding: 18px;
+        box-shadow: 0 12px 32px rgba(0, 0, 0, 0.3);
+    }
+
+    .dialog-title {
+        margin: 0 0 8px;
+        font-size: 1rem;
+        font-weight: 750;
+    }
+
+    .dialog-msg {
+        margin: 0 0 16px;
+        font-size: 0.85rem;
+        color: var(--muted);
+        white-space: pre-wrap;
+    }
+
+    .dialog-actions {
+        display: flex;
+        gap: 8px;
+        justify-content: flex-end;
+    }
+
+    .toast-bar {
+        position: fixed;
+        left: 50%;
+        bottom: calc(20px + env(safe-area-inset-bottom));
+        transform: translateX(-50%);
+        background: #262324;
+        color: #ffffff;
+        padding: 10px 16px;
+        border-radius: 999px;
+        font-size: 0.83rem;
+        font-weight: 600;
+        box-shadow: 0 6px 20px rgba(0, 0, 0, 0.25);
+        z-index: 300;
+        max-width: calc(100vw - 32px);
+        text-align: center;
+    }
+</style>
+</head>
+<body>
+<div class="app">
+    <header class="header">
+        <div class="header-top">
+            <h1>Notes &amp; Rachats</h1>
+            <button type="button" class="alert-pill hidden" id="urgentAlertPill"></button>
+        </div>
+        <p class="subtitle nums" id="summary">Chargement…</p>
+        <div id="demoBannerHost"></div>
+    </header>
+
+    <nav class="tabs-bar" aria-label="Navigation">
+        <div class="segmented" role="tablist">
+            <button type="button" class="seg-btn active" id="tabToRate" role="tab" aria-selected="true">
+                <span>À noter</span><span class="seg-count nums" id="cntToRate">0</span>
+            </button>
+            <button type="button" class="seg-btn" id="tabRebuy" role="tab" aria-selected="false">
+                <span>Rachats</span><span class="seg-count nums" id="cntRebuy">0</span>
+            </button>
+            <button type="button" class="seg-btn" id="tabMaturity" role="tab" aria-selected="false">
+                <span>Maturité</span><span class="seg-count nums" id="cntMaturity">0</span>
+            </button>
+            <button type="button" class="seg-btn" id="tabHistory" role="tab" aria-selected="false">
+                <span>Historique</span><span class="seg-count nums" id="cntHistory">0</span>
+            </button>
+        </div>
+    </nav>
+
+    <!-- ONGLET 1 : À NOTER -->
+    <main id="viewToRate" class="stack">
+        <div class="pills-row" id="periodPills"></div>
+        <div class="checkpoint-bar" id="checkpointBar"></div>
+        <div class="toolbar-between">
+            <label class="checkbox-label">
+                <input type="checkbox" id="includeNonTasted">
+                <span>Inclure pertes / inventaire</span>
+            </label>
+            <button type="button" class="mini-btn accent" id="openPickerBtn">+ Noter un autre vin</button>
+        </div>
+        <div class="stack" id="toRateList"></div>
+    </main>
+
+    <!-- ONGLET 2 : RACHATS -->
+    <section id="viewRebuy" class="stack hidden" aria-label="Liste des vins à racheter">
+        <div class="pills-row" id="rebuyPills"></div>
+        <div class="budget-bar hidden" id="rebuyBudget"></div>
+        <div class="actions-pair">
+            <button type="button" class="btn-primary" id="shareRebuyBtn">Partager la liste</button>
+            <button type="button" class="btn-secondary" id="copyRebuyBtn">Copier</button>
+        </div>
+        <div class="stack" id="rebuyList"></div>
+    </section>
+
+    <!-- ONGLET 3 : MATURITÉ -->
+    <section id="viewMaturity" class="stack hidden" aria-label="Suivi de maturité des bouteilles restantes">
+        <div class="pills-row" id="maturityStockPills"></div>
+        <div class="mat-kpis" id="maturityKpis"></div>
+        <div class="stack" id="maturityList"></div>
+    </section>
+
+    <!-- ONGLET 4 : HISTORIQUE -->
+    <section id="viewHistory" class="stack hidden" aria-label="Historique des évaluations">
+        <div class="search-row">
+            <input type="search" id="historySearch" class="search-input" placeholder="Rechercher un vin noté, région, mémo…">
+            <select id="historySort" class="sort-select" aria-label="Trier l'historique">
+                <option value="recent">Date</option>
+                <option value="total">Note /9</option>
+                <option value="rebuy">Rachat</option>
+                <option value="maturity">Maturité</option>
+                <option value="price">Prix estimé</option>
+            </select>
+        </div>
+        <div class="pills-row" id="historyMatPills"></div>
+        <div class="stack" id="historyList"></div>
+        <div id="historyMoreHost"></div>
+    </section>
+</div>
+
+<!-- Bottom Sheet : Noter un autre vin (Mode démo) -->
+<div class="sheet-backdrop" id="pickerSheet" role="dialog" aria-modal="true" aria-labelledby="pickerTitle">
+    <div class="sheet">
+        <div class="sheet-handle"></div>
+        <div class="sheet-head">
+            <h3 class="sheet-title" id="pickerTitle">Noter un autre vin</h3>
+            <button type="button" class="sheet-close" id="pickerClose" aria-label="Fermer">✕</button>
+        </div>
+        <input type="search" id="pickerSearch" class="search-input" style="width:100%" placeholder="Nom du vin, appellation, région, millésime…">
+        <ul class="picker-list" id="pickerList"></ul>
+    </div>
+</div>
+
+<!-- Bottom Sheet : Édition / Notation d'une fiche -->
+<div class="sheet-backdrop" id="editSheet" role="dialog" aria-modal="true" aria-labelledby="editTitle">
+    <div class="sheet">
+        <div class="sheet-handle"></div>
+        <div class="sheet-head">
+            <h3 class="sheet-title" id="editTitle">Évaluer ce vin</h3>
+            <button type="button" class="sheet-close" id="editClose" aria-label="Fermer">✕</button>
+        </div>
+        <div id="editBody"></div>
+    </div>
+</div>
+
+<!-- Modale de confirmation locale (uniquement en mode démo) -->
+<div class="dialog-backdrop" id="demoDialog" role="dialog" aria-modal="true">
+    <div class="dialog-box">
+        <h4 class="dialog-title" id="demoDialogTitle">Confirmation</h4>
+        <p class="dialog-msg" id="demoDialogMsg"></p>
+        <div class="dialog-actions">
+            <button type="button" class="btn-secondary" id="demoDialogCancel">Annuler</button>
+            <button type="button" class="btn-primary" id="demoDialogOk">Confirmer</button>
+        </div>
+    </div>
+</div>
+
+<div class="toast-bar hidden" id="toastBar" role="status" aria-live="polite"></div>
+
+<script>
+(() => {
+    const $ = id => document.getElementById(id);
+    const LOCALE = "fr-FR";
+    const FMT_INT = new Intl.NumberFormat(LOCALE, { maximumFractionDigits: 0 });
+    const DAY_MS = 86400000;
+    const CURRENT_YEAR = new Date().getFullYear();
+    const HISTORY_PAGE = 30;
+
+    // Clés de stockage PLOC (préfixées)
+    const KEY_RATINGS = "notes-rachats.ratings";
+    const KEY_CHECKPOINT = "notes-rachats.checkpoint";
+    const KEY_DISMISSED = "notes-rachats.dismissed";
+
+    const TIER_NAMES = ["Vin d'exception", "Grand vin", "Belle bouteille", "Vin de copains"];
+    const EXCLUDED_OCCASIONS = new Set([8, 16, 128]); // Vente, Perte, Inventaire
+    const REBUY_TAG = "À racheter";
+
+    const CRITERIA = [
+        {
+            field: "g",
+            label: "Goût du vin",
+            opts: [
+                { v: 1, stars: "★", text: "Bof" },
+                { v: 2, stars: "★★", text: "Bon" },
+                { v: 3, stars: "★★★", text: "Coup de cœur" }
+            ]
+        },
+        {
+            field: "qp",
+            label: "Qualité / Prix",
+            opts: [
+                { v: 1, stars: "★", text: "Cher" },
+                { v: 2, stars: "★★", text: "Correct" },
+                { v: 3, stars: "★★★", text: "Top Q/P" }
+            ]
+        },
+        {
+            field: "r",
+            label: "Envie de racheter",
+            opts: [
+                { v: 1, stars: "★", text: "Non" },
+                { v: 2, stars: "★★", text: "À l'occasion" },
+                { v: 3, stars: "★★★", text: "Prioritaire" }
+            ]
+        }
+    ];
+
+    const MATURITY_OPTS = [
+        { val: "young", icon: "🌱", label: "Trop jeune", hint: "À faire patienter", badgeCls: "young", rank: 3 },
+        { val: "peak", icon: "✨", label: "À son apogée", hint: "Parfait maintenant", badgeCls: "ok", rank: 2 },
+        { val: "past", icon: "⏳", label: "Trop attendu", hint: "Ouvrir vite", badgeCls: "zero", rank: 1 }
+    ];
+    const MAT_BY_VAL = new Map(MATURITY_OPTS.map(m => [m.val, m]));
+
+    const isDemo = typeof sdk === "undefined" || Boolean(sdk.isMock);
+
+    const state = {
+        canWrite: false,
+        currency: "EUR",
+        winesById: new Map(),
+        allWines: [],
+        orders: [],
+        ratings: {},      // { [wineId]: { g, qp, r, maturity, memo, updatedAt, consumedAt, synced } }
+        checkpoint: null, // timestamp ms
+        dismissed: {},    // { [wineId]: consumedAtMs }
+        drafts: {},       // { [wineId]: { g, qp, r, maturity, memo, syncPloc, adjustWindow } }
+        activeTab: "toRate",
+        period: "30d",    // "checkpoint" | "30d" | "90d" | "all"
+        includeNonTasted: false,
+        rebuyFilter: "all",       // "all" | "empty" | "priority"
+        maturityOnlyStock: true,  // true = stock > 0, false = inclure 0 btl
+        maturityFocus: "all",     // "all" | "past" | "peak" | "young"
+        historySearch: "",
+        historySort: "recent",
+        historyMatFilter: "all",  // "all" | "past" | "peak" | "young"
+        historyVisible: HISTORY_PAGE
+    };
+
+    /* ---------- Helpers DOM & Formatage ---------- */
+
+    function el(tag, className, text) {
+        const node = document.createElement(tag);
+        if (className) node.className = className;
+        if (text !== undefined && text !== null) node.textContent = String(text);
+        return node;
+    }
+
+    function fmtDate(ms) {
+        if (!ms) return "–";
+        const d = new Date(ms);
+        if (Number.isNaN(d.getTime())) return "–";
+        return d.toLocaleDateString(LOCALE, { day: "2-digit", month: "2-digit", year: "numeric" });
+    }
+
+    function fmtIsoDate(ms) {
+        const d = new Date(ms || Date.now());
+        const y = d.getFullYear();
+        const m = String(d.getMonth() + 1).padStart(2, "0");
+        const day = String(d.getDate()).padStart(2, "0");
+        return `${y}-${m}-${day}`;
+    }
+
+    function fmtMoney(val, currency) {
+        if (typeof val !== "number" || Number.isNaN(val) || val <= 0) return null;
+        try {
+            if (currency && /^[A-Za-z]{3}$/.test(currency)) {
+                return new Intl.NumberFormat(LOCALE, {
+                    style: "currency",
+                    currency,
+                    maximumFractionDigits: val % 1 === 0 ? 0 : 2
+                }).format(val);
+            }
+        } catch (err) {
+            // fallback
+        }
+        return FMT_INT.format(val) + " €";
+    }
+
+    function fmtEstimatedPrice(val, currency) {
+        const formatted = fmtMoney(val, currency);
+        return formatted ? `Estimé ${formatted}` : "Prix estimé non renseigné";
+    }
+
+    function fmtDrinkWindow(from, to) {
+        const hasFrom = typeof from === "number" && from >= 1900 && from <= 2200;
+        const hasTo = typeof to === "number" && to >= 1900 && to <= 2200;
+        if (!hasFrom && !hasTo) return null;
+        if (hasFrom && hasTo) return from === to ? String(from) : `${from}–${to}`;
+        return String(hasFrom ? from : to);
+    }
+
+    function starsStr(n) {
+        const count = Math.max(0, Math.min(3, Number(n) || 0));
+        return "★".repeat(count) + "☆".repeat(3 - count);
+    }
+
+    function colorHexOf(name) {
+        const n = (name || "").toLowerCase();
+        if (n.includes("rouge") || n.includes("red")) return "#8b1e3f";
+        if (n.includes("blanc") || n.includes("white")) return "#d8b65c";
+        if (n.includes("rosé") || n.includes("rose")) return "#e2959c";
+        if (n.includes("efferv") || n.includes("champ") || n.includes("crémant")) return "#c8a951";
+        return "#8d8487";
+    }
+
+    function splitTags(raw) {
+        return [...new Set((raw || "").split(",").map(t => t.trim()).filter(Boolean))];
+    }
+
+    function findTier(tags) {
+        return TIER_NAMES.find(t => tags.includes(t)) || null;
+    }
+
+    function maturityTakeaway(maturity, bottles) {
+        if (!maturity || !(bottles > 0)) return null;
+        const b = `${FMT_INT.format(bottles)} btl`;
+        if (maturity === "young") return `Il te reste ${b} : à laisser reposer en cave.`;
+        if (maturity === "peak") return `Il te reste ${b} : profites-en maintenant !`;
+        if (maturity === "past") return `Il te reste ${b} : à ouvrir en priorité !`;
+        return null;
+    }
+
+    function formatEvaluationLine(entry) {
+        const dateStr = fmtIsoDate(entry.updatedAt || Date.now());
+        let line = `Évaluation (${dateStr}) : Goût ${starsStr(entry.g)} · Q/P ${starsStr(entry.qp)} · Rachat ${starsStr(entry.r)}`;
+        const mat = entry.maturity ? MAT_BY_VAL.get(entry.maturity) : null;
+        if (mat) {
+            line += ` · Maturité : ${mat.label}`;
+        }
+        if (entry.memo && entry.memo.trim()) {
+            line += ` — ${entry.memo.trim()}`;
+        }
+        return line;
+    }
+
+    function computeAdjustedWindow(item, maturity) {
+        const oldFrom = typeof item.drinkFrom === "number" && item.drinkFrom >= 1900 ? item.drinkFrom : null;
+        const oldTo = typeof item.drinkTo === "number" && item.drinkTo >= 1900 ? item.drinkTo : null;
+        if (maturity === "young") {
+            const newFrom = CURRENT_YEAR + 2;
+            const newTo = Math.max(oldTo || (CURRENT_YEAR + 6), newFrom + 2);
+            return { from: newFrom, to: newTo };
+        }
+        if (maturity === "past") {
+            const newTo = CURRENT_YEAR;
+            const newFrom = oldFrom ? Math.min(oldFrom, CURRENT_YEAR) : CURRENT_YEAR;
+            return { from: newFrom, to: newTo };
+        }
+        return null;
+    }
+
+    /* ---------- Dialogs & Toast (PLOC + Fallback Démo) ---------- */
+
+    let toastTimer = null;
+    async function showToast(text) {
+        if (!isDemo && typeof sdk !== "undefined") {
+            try {
+                await sdk.dialog.toast(text);
+                return;
+            } catch (err) {
+                // fallback
+            }
+        }
+        const bar = $("toastBar");
+        bar.textContent = text;
+        bar.classList.remove("hidden");
+        clearTimeout(toastTimer);
+        toastTimer = setTimeout(() => bar.classList.add("hidden"), 2600);
+    }
+
+    async function showAlert(title, message) {
+        if (!isDemo && typeof sdk !== "undefined") {
+            await sdk.dialog.alert({ title, message });
+            return;
+        }
+        await showToast(`${title} : ${message}`);
+    }
+
+    function showConfirm({ title, message, okLabel = "Confirmer", cancelLabel = "Annuler" }) {
+        if (!isDemo && typeof sdk !== "undefined") {
+            return sdk.dialog.confirm({ title, message, okLabel, cancelLabel });
+        }
+        return new Promise(resolve => {
+            $("demoDialogTitle").textContent = title || "Confirmation";
+            $("demoDialogMsg").textContent = message || "";
+            $("demoDialogOk").textContent = okLabel;
+            $("demoDialogCancel").textContent = cancelLabel;
+            const box = $("demoDialog");
+            box.classList.add("open");
+
+            const cleanup = result => {
+                box.classList.remove("open");
+                $("demoDialogOk").onclick = null;
+                $("demoDialogCancel").onclick = null;
+                resolve(result);
+            };
+            $("demoDialogOk").onclick = () => cleanup(true);
+            $("demoDialogCancel").onclick = () => cleanup(false);
+        });
+    }
+
+    /* ---------- Storage (PLOC sdk.storage + localStorage démo) ---------- */
+
+    async function saveStorageKey(key, value) {
+        if (isDemo) {
+            try {
+                localStorage.setItem(key, JSON.stringify(value));
+            } catch (err) {
+                // ignore quota errors in demo
+            }
+            return;
+        }
+        await sdk.storage.set(key, value);
+    }
+
+    function readDemoStorage(key, fallback) {
+        try {
+            const raw = localStorage.getItem(key);
+            return raw === null ? fallback : JSON.parse(raw);
+        } catch (err) {
+            return fallback;
+        }
+    }
+
+    /* ---------- Chargement des données ---------- */
+
+    function buildDemoData() {
+        const now = Date.now();
+        const daysAgo = d => new Date(now - d * DAY_MS);
+
+        const rawWines = [
+            { id: "w1", name: "Domaine Lejeune Pommard 1er Cru Les Argillières", vintage: 2018, bottles: 2, estimatePrice: 54, color: "Rouge", region: "Bourgogne", appellation: "Pommard", tags: "Grand vin", dp: [2023, 2029], comments: "Pinot noir structuré." },
+            { id: "w2", name: "M. Chapoutier Hermitage Chante-Alouette", vintage: 2020, bottles: 4, estimatePrice: 58, color: "Blanc", region: "Vallée du Rhône", appellation: "Hermitage", tags: "Vin d'exception", dp: [2025, 2033], comments: "Récompenses : Jeb Dunnuck 96/100, Decanter 95/100" },
+            { id: "w3", name: "Château Lynch-Moussas", vintage: 2014, bottles: 3, estimatePrice: 48, color: "Rouge", region: "Bordeaux", appellation: "Pauillac", tags: "Vin d'exception", dp: [2022, 2030], comments: "Récompenses : James Suckling 94/100, Robert Parker 91/100" },
+            { id: "w4", name: "Domaine Garon Côte-Rôtie La Sybarine", vintage: 2023, bottles: 3, estimatePrice: 49, color: "Rouge", region: "Vallée du Rhône", appellation: "Côte-Rôtie", tags: "Grand vin, Hachette", dp: [2026, 2034], comments: "Récompenses : Guide Hachette 2026 (1 étoile), James Suckling 93/100" },
+            { id: "w5", name: "Domaine Ruet Chiroubles La Fontenelle", vintage: 2024, bottles: 2, estimatePrice: null, color: "Rouge", region: "Beaujolais", appellation: "Chiroubles", tags: "Vin de copains, Hachette", dp: [2025, 2027], comments: "Récompenses : Guide Hachette 2026 (1 étoile)" },
+            { id: "w6", name: "Château Capbern", vintage: 2020, bottles: 4, estimatePrice: 25, color: "Rouge", region: "Bordeaux", appellation: "Saint-Estèphe", tags: "Grand vin", dp: [2026, 2034], comments: "Récompenses : Decanter 95/100, Jeb Dunnuck 95/100" },
+            { id: "w7", name: "Domaine Feuillat-Juillot Montagny 1er Cru Louis", vintage: 2022, bottles: 2, estimatePrice: 26, color: "Blanc", region: "Bourgogne", appellation: "Montagny", tags: "Grand vin", dp: [2024, 2028], comments: "" },
+            { id: "w8", name: "Castelmaure Corbières La Pompadour", vintage: 2022, bottles: 0, estimatePrice: 11, color: "Rouge", region: "Languedoc-Roussillon", appellation: "Corbières", tags: "Belle bouteille, Hachette, À racheter", dp: [2024, 2027], comments: "Récompenses : Guide Hachette 2025 (3 étoiles, Coup de Cœur)" }
+        ];
+
+        const rawOrders = [
+            // 3 vins récemment bus NON encore notés -> onglet "À noter"
+            { wineId: "w4", date: daysAgo(3), consumptions: 1, occasion: 1 },
+            { wineId: "w5", date: daysAgo(7), consumptions: 1, occasion: 32 },
+            { wineId: "w7", date: daysAgo(12), consumptions: 1, occasion: 2 },
+            // Vins déjà notés (couvrant past, young, peak + 0 btl à racheter)
+            { wineId: "w1", date: daysAgo(16), consumptions: 1, occasion: 1 },
+            { wineId: "w2", date: daysAgo(20), consumptions: 1, occasion: 2 },
+            { wineId: "w3", date: daysAgo(24), consumptions: 1, occasion: 1 },
+            { wineId: "w6", date: daysAgo(35), consumptions: 1, occasion: 1 },
+            { wineId: "w8", date: daysAgo(18), consumptions: 1, occasion: 1 }
+        ];
+
+        const defaultRatings = {
+            w1: { g: 2, qp: 2, r: 1, maturity: "past", memo: "Fruits déjà très évolués, à ne plus attendre.", updatedAt: now - 15 * DAY_MS, consumedAt: now - 16 * DAY_MS, synced: true },
+            w2: { g: 3, qp: 2, r: 2, maturity: "young", memo: "Encore un peu fermé malgré 1h de carafe, gros potentiel.", updatedAt: now - 19 * DAY_MS, consumedAt: now - 20 * DAY_MS, synced: true },
+            w3: { g: 3, qp: 3, r: 3, maturity: "peak", memo: "Superbe équilibre sur un magret, parfait en ce moment.", updatedAt: now - 23 * DAY_MS, consumedAt: now - 24 * DAY_MS, synced: true },
+            w6: { g: 3, qp: 3, r: 3, maturity: "young", memo: "Tanins encore serrés, à oublier 2 ans.", updatedAt: now - 34 * DAY_MS, consumedAt: now - 35 * DAY_MS, synced: false },
+            w8: { g: 3, qp: 3, r: 3, maturity: "peak", memo: "Rapport qualité-prix bluffant, à recommander vite !", updatedAt: now - 17 * DAY_MS, consumedAt: now - 18 * DAY_MS, synced: true }
+        };
+
+        const wines = rawWines.map(w => {
+            const tags = splitTags(w.tags);
+            return {
+                id: w.id,
+                name: w.name,
+                vintage: w.vintage,
+                bottles: w.bottles,
+                estimatePrice: w.estimatePrice,
+                colorName: w.color,
+                colorHex: colorHexOf(w.color),
+                regionName: w.region,
+                appellationName: w.appellation,
+                tags,
+                tier: findTier(tags),
+                comments: w.comments,
+                drinkFrom: w.dp ? w.dp[0] : null,
+                drinkTo: w.dp ? w.dp[1] : null
+            };
+        });
+
+        state.canWrite = true;
+        state.currency = "EUR";
+        state.allWines = wines;
+        state.winesById = new Map(wines.map(w => [w.id, w]));
+        state.orders = rawOrders;
+        state.ratings = readDemoStorage(KEY_RATINGS, defaultRatings);
+        state.checkpoint = readDemoStorage(KEY_CHECKPOINT, now - 30 * DAY_MS);
+        state.dismissed = readDemoStorage(KEY_DISMISSED, {});
+        state.period = state.checkpoint ? "checkpoint" : "30d";
+    }
+
+    async function loadPlocData() {
+        // Premier appel SEUL avant tout Promise.all (demande la permission une seule fois)
+        const info = await sdk.cellar.getInfo();
+        const perms = await sdk.app.getPermissions();
+        state.canWrite = Boolean(perms && perms.write);
+        state.currency = info?.currency || "EUR";
+
+        const [
+            winesCol,
+            ordersCol,
+            colorsCol,
+            regionsCol,
+            appellationsCol,
+            storedRatings,
+            storedCheckpoint,
+            storedDismissed
+        ] = await Promise.all([
+            sdk.cellar.wine.getAll(),
+            sdk.cellar.order.getAll(),
+            sdk.cellar.color.getAll(),
+            sdk.cellar.region.getAll(),
+            sdk.cellar.appellation.getAll(),
+            sdk.storage.get(KEY_RATINGS, {}),
+            sdk.storage.get(KEY_CHECKPOINT, null),
+            sdk.storage.get(KEY_DISMISSED, {})
+        ]);
+
+        const toMap = col => new Map(col.toArray().map(item => [item.id, item.name || ""]));
+        const colorMap = toMap(colorsCol);
+        const regionMap = toMap(regionsCol);
+        const appMap = toMap(appellationsCol);
+
+        state.allWines = winesCol.toArray().map(w => {
+            const tags = splitTags(w.tags);
+            const colorName = colorMap.get(w.colorId) || "";
+            return {
+                id: w.id,
+                name: w.name || "(Sans nom)",
+                vintage: typeof w.vintage === "number" && w.vintage >= 1900 ? w.vintage : null,
+                bottles: w.bottles ?? 0,
+                estimatePrice: typeof w.estimatePrice === "number" && w.estimatePrice > 0 ? w.estimatePrice : null,
+                colorName,
+                colorHex: colorHexOf(colorName),
+                regionName: regionMap.get(w.regionId) || "",
+                appellationName: appMap.get(w.appellationId) || "",
+                tags,
+                tier: findTier(tags),
+                comments: (w.comments || "").trim(),
+                drinkFrom: w.drinkPeriod?.from ?? null,
+                drinkTo: w.drinkPeriod?.to ?? null
+            };
+        });
+
+        state.winesById = new Map(state.allWines.map(w => [w.id, w]));
+        state.orders = ordersCol.toArray().map(o => ({
+            wineId: o.wineId || null,
+            date: o.date instanceof Date ? o.date : null,
+            consumptions: o.consumptions ?? 0,
+            occasion: o.occasion ?? 0
+        }));
+
+        state.ratings = (storedRatings && typeof storedRatings === "object") ? storedRatings : {};
+        state.checkpoint = storedCheckpoint || null;
+        state.dismissed = (storedDismissed && typeof storedDismissed === "object") ? storedDismissed : {};
+        state.period = state.checkpoint ? "checkpoint" : "30d";
+    }
+
+    /* ---------- Calculs métier ---------- */
+
+    function computeWineStats() {
+        const stats = new Map();
+        for (const o of state.orders) {
+            if (!o.wineId || !state.winesById.has(o.wineId)) continue;
+            if (!((o.consumptions ?? 0) > 0)) continue;
+            if (!state.includeNonTasted && EXCLUDED_OCCASIONS.has(o.occasion)) continue;
+
+            let st = stats.get(o.wineId);
+            if (!st) {
+                st = { lastConsumedAt: 0, totalConsumed: 0 };
+                stats.set(o.wineId, st);
+            }
+            const ms = o.date instanceof Date ? o.date.getTime() : 0;
+            st.totalConsumed += o.consumptions;
+            if (ms > st.lastConsumedAt) st.lastConsumedAt = ms;
+        }
+        return stats;
+    }
+
+    function getEnrichedWine(wineId, statsMap) {
+        const w = state.winesById.get(wineId);
+        if (!w) return null;
+        const st = statsMap.get(wineId);
+        return {
+            ...w,
+            lastConsumedAt: st?.lastConsumedAt || 0,
+            totalConsumed: st?.totalConsumed || 0
+        };
+    }
+
+    function getToRateList(statsMap) {
+        const now = Date.now();
+        let minDate = 0;
+        if (state.period === "checkpoint" && state.checkpoint) {
+            minDate = new Date(state.checkpoint).getTime() || 0;
+        } else if (state.period === "30d") {
+            minDate = now - 30 * DAY_MS;
+        } else if (state.period === "90d") {
+            minDate = now - 90 * DAY_MS;
+        }
+
+        const list = [];
+        for (const [wineId, st] of statsMap.entries()) {
+            if (st.totalConsumed <= 0) continue;
+            if (minDate > 0 && st.lastConsumedAt < minDate) continue;
+
+            const existing = state.ratings[wineId];
+            if (existing && existing.updatedAt >= st.lastConsumedAt) continue;
+
+            const dismissedAt = state.dismissed[wineId];
+            if (dismissedAt && dismissedAt >= st.lastConsumedAt) continue;
+
+            const item = getEnrichedWine(wineId, statsMap);
+            if (item) list.push(item);
+        }
+
+        return list.sort((a, b) => b.lastConsumedAt - a.lastConsumedAt || a.name.localeCompare(b.name, LOCALE));
+    }
+
+    function getRebuyList(statsMap) {
+        const list = [];
+        for (const [wineId, rating] of Object.entries(state.ratings)) {
+            if (!rating || rating.r < 2) continue;
+            const item = getEnrichedWine(wineId, statsMap);
+            if (!item) continue;
+            if (state.rebuyFilter === "empty" && item.bottles > 0) continue;
+            if (state.rebuyFilter === "priority" && rating.r !== 3) continue;
+            list.push({ item, rating });
+        }
+        return list.sort((a, b) =>
+            b.rating.r - a.rating.r ||
+            (b.rating.g + b.rating.qp) - (a.rating.g + a.rating.qp) ||
+            a.item.bottles - b.item.bottles ||
+            a.item.name.localeCompare(b.item.name, LOCALE)
+        );
+    }
+
+    function getMaturityList(statsMap, onlyStock) {
+        const list = [];
+        for (const [wineId, rating] of Object.entries(state.ratings)) {
+            if (!rating || !rating.maturity || !MAT_BY_VAL.has(rating.maturity)) continue;
+            const item = getEnrichedWine(wineId, statsMap);
+            if (!item) continue;
+            if (onlyStock && !(item.bottles > 0)) continue;
+            list.push({ item, rating });
+        }
+        return list.sort((a, b) => {
+            const ra = MAT_BY_VAL.get(a.rating.maturity)?.rank || 9;
+            const rb = MAT_BY_VAL.get(b.rating.maturity)?.rank || 9;
+            return ra - rb || b.item.bottles - a.item.bottles || (b.rating.updatedAt || 0) - (a.rating.updatedAt || 0);
+        });
+    }
+
+    function getHistoryList(statsMap) {
+        const q = state.historySearch.trim().toLowerCase();
+        const list = [];
+
+        for (const [wineId, rating] of Object.entries(state.ratings)) {
+            const item = getEnrichedWine(wineId, statsMap);
+            if (!item) continue;
+            if (state.historyMatFilter !== "all" && rating.maturity !== state.historyMatFilter) continue;
+            if (q) {
+                const hay = [
+                    item.name,
+                    item.vintage ? String(item.vintage) : "",
+                    item.regionName,
+                    item.appellationName,
+                    rating.memo || ""
+                ].join(" ").toLowerCase();
+                if (!hay.includes(q)) continue;
+            }
+            list.push({ item, rating });
+        }
+
+        list.sort((a, b) => {
+            switch (state.historySort) {
+                case "total":
+                    return (b.rating.g + b.rating.qp + b.rating.r) - (a.rating.g + a.rating.qp + a.rating.r) || (b.rating.updatedAt || 0) - (a.rating.updatedAt || 0);
+                case "rebuy":
+                    return b.rating.r - a.rating.r || b.rating.g - a.rating.g;
+                case "maturity": {
+                    const ra = a.rating.maturity ? (MAT_BY_VAL.get(a.rating.maturity)?.rank || 9) : 9;
+                    const rb = b.rating.maturity ? (MAT_BY_VAL.get(b.rating.maturity)?.rank || 9) : 9;
+                    return ra - rb || b.item.bottles - a.item.bottles;
+                }
+                case "price":
+                    return (b.item.estimatePrice ?? -1) - (a.item.estimatePrice ?? -1) || a.item.name.localeCompare(b.item.name, LOCALE);
+                case "recent":
+                default:
+                    return (b.rating.updatedAt || 0) - (a.rating.updatedAt || 0);
+            }
+        });
+
+        return list;
+    }
+
+    /* ---------- Sauvegarde Option 2 (sdk.storage + Fiche PLOC) ---------- */
+
+    function upsertEvalComment(rawComments, evalLine) {
+        const trimmed = (rawComments || "").trim();
+        if (/^Évaluation\s*\([^)]*\)\s*:.*$/m.test(trimmed)) {
+            return trimmed.replace(/^Évaluation\s*\([^)]*\)\s*:.*$/m, evalLine);
+        }
+        return trimmed ? `${trimmed}\n\n${evalLine}` : evalLine;
+    }
+
+    async function syncRatingToPlocWine(wineId, entry, adjustWindow) {
+        if (!isDemo && typeof sdk !== "undefined") {
+            const perms = await sdk.app.getPermissions();
+            state.canWrite = Boolean(perms && perms.write);
+            if (!state.canWrite) {
+                await showAlert("Permission écriture manquante", "L'évaluation sera enregistrée uniquement en local dans la mini-app.");
+                return false;
+            }
+        }
+
+        const localItem = state.winesById.get(wineId);
+        const evalLine = formatEvaluationLine(entry);
+        const nextWin = (adjustWindow && localItem && localItem.bottles > 0 && (entry.maturity === "young" || entry.maturity === "past"))
+            ? computeAdjustedWindow(localItem, entry.maturity)
+            : null;
+
+        const lines = [
+            "Appliquer ces modifications sur la fiche PLOC ?",
+            "",
+            `• Commentaire : ${evalLine}`,
+            entry.r === 3 ? `• Ajout du tag « ${REBUY_TAG} »` : `• Retrait du tag « ${REBUY_TAG} » s'il était présent`
+        ];
+        if (nextWin) {
+            lines.push(`• Fenêtre de dégustation : ${nextWin.from}–${nextWin.to}`);
+        }
+        lines.push("", "Tes autres tags et commentaires seront conservés.");
+
+        const confirmed = await showConfirm({
+            title: "Mettre à jour la fiche PLOC",
+            message: lines.join("\n"),
+            okLabel: "Enregistrer",
+            cancelLabel: "Local uniquement"
+        });
+
+        if (!confirmed) return false;
+
+        if (isDemo) {
+            if (localItem) {
+                const nextTags = localItem.tags.filter(t => t !== REBUY_TAG);
+                if (entry.r === 3) nextTags.push(REBUY_TAG);
+                localItem.tags = nextTags;
+                localItem.comments = upsertEvalComment(localItem.comments, evalLine);
+                if (nextWin) {
+                    localItem.drinkFrom = nextWin.from;
+                    localItem.drinkTo = nextWin.to;
+                }
+            }
+            return true;
+        }
+
+        await sdk.ploud.lock();
+        try {
+            const wineObj = await sdk.cellar.wine.get(wineId);
+            if (!wineObj) throw new Error("Vin introuvable dans PLOC.");
+
+            const existingTags = splitTags(wineObj.tags).filter(t => t !== REBUY_TAG);
+            if (entry.r === 3) existingTags.push(REBUY_TAG);
+            wineObj.tags = existingTags.join(", ");
+            wineObj.comments = upsertEvalComment(wineObj.comments || "", evalLine);
+
+            if (nextWin) {
+                const PeriodCtor = globalThis.Period;
+                wineObj.drinkPeriod = PeriodCtor
+                    ? new PeriodCtor({ from: nextWin.from, to: nextWin.to })
+                    : { from: nextWin.from, to: nextWin.to };
+            }
+
+            await wineObj.save();
+
+            if (localItem) {
+                localItem.tags = existingTags;
+                localItem.comments = wineObj.comments;
+                if (nextWin) {
+                    localItem.drinkFrom = nextWin.from;
+                    localItem.drinkTo = nextWin.to;
+                }
+            }
+        } finally {
+            await sdk.ploud.unlock();
+        }
+
+        try {
+            await sdk.haptics.success();
+        } catch (err) {
+            // ignore haptics error
+        }
+        return true;
+    }
+
+    async function saveEvaluation(wineId, draft, consumedAt) {
+        const entry = {
+            g: draft.g,
+            qp: draft.qp,
+            r: draft.r,
+            maturity: draft.maturity || null,
+            memo: (draft.memo || "").trim(),
+            updatedAt: Date.now(),
+            consumedAt: consumedAt || Date.now(),
+            synced: false
+        };
+
+        if (draft.syncPloc !== false) {
+            try {
+                entry.synced = await syncRatingToPlocWine(wineId, entry, Boolean(draft.adjustWindow));
+            } catch (err) {
+                entry.synced = false;
+                await showToast("Enregistré en local (erreur PLOC : " + (err?.message || "inconnue") + ")");
+            }
+        }
+
+        state.ratings[wineId] = entry;
+        delete state.dismissed[wineId];
+        delete state.drafts[wineId];
+
+        await Promise.all([
+            saveStorageKey(KEY_RATINGS, state.ratings),
+            saveStorageKey(KEY_DISMISSED, state.dismissed)
+        ]);
+
+        await showToast(entry.synced ? "Fiche PLOC mise à jour" : "Évaluation enregistrée (local)");
+        renderAll();
+    }
+
+    async function dismissWine(wineId, consumedAt) {
+        state.dismissed[wineId] = consumedAt || Date.now();
+        delete state.drafts[wineId];
+        await saveStorageKey(KEY_DISMISSED, state.dismissed);
+        await showToast("Vin ignoré pour cette dégustation");
+        renderAll();
+    }
+
+    async function deleteEvaluation(wineId) {
+        const w = state.winesById.get(wineId);
+        const ok = await showConfirm({
+            title: "Supprimer l'évaluation",
+            message: `Supprimer la note locale de « ${w ? w.name : "ce vin"} » ?\n(Les commentaires déjà écrits dans PLOC ne seront pas effacés.)`,
+            okLabel: "Supprimer",
+            cancelLabel: "Annuler"
+        });
+        if (!ok) return;
+
+        delete state.ratings[wineId];
+        await saveStorageKey(KEY_RATINGS, state.ratings);
+        await showToast("Évaluation supprimée");
+        closeEditSheet();
+        renderAll();
+    }
+
+    function openInPloc(wineId) {
+        if (!isDemo && typeof sdk !== "undefined") {
+            sdk.ui.openWine({ id: wineId });
+        } else {
+            showToast("Mode démo : ouverture directe disponible dans PLOC.");
+        }
+    }
+
+    /* ---------- Partage / Copie Liste de courses ---------- */
+
+    function buildRebuyText() {
+        const statsMap = computeWineStats();
+        const rows = getRebuyList(statsMap);
+        if (!rows.length) return null;
+
+        const priority = rows.filter(x => x.rating.r === 3);
+        const occasional = rows.filter(x => x.rating.r === 2);
+
+        const formatLine = ({ item, rating }) => {
+            const mat = rating.maturity ? MAT_BY_VAL.get(rating.maturity) : null;
+            const parts = [
+                `• ${item.name}${item.vintage ? " " + item.vintage : ""}`,
+                fmtEstimatedPrice(item.estimatePrice, state.currency),
+                item.bottles === 0 ? "Épuisé (0 btl)" : `${item.bottles} btl en cave`,
+                mat ? mat.label : null
+            ].filter(Boolean);
+            return parts.join(" — ") + (rating.memo ? `\n  (${rating.memo})` : "");
+        };
+
+        const lines = [`Liste de vins à racheter (${fmtDate(Date.now())})`];
+        if (priority.length) {
+            lines.push("", "PRIORITAIRES (3★)");
+            priority.forEach(x => lines.push(formatLine(x)));
+        }
+        if (occasional.length) {
+            lines.push("", "À L'OCCASION (2★)");
+            occasional.forEach(x => lines.push(formatLine(x)));
+        }
+        return lines.join("\n");
+    }
+
+    async function copyRebuyList() {
+        const text = buildRebuyText();
+        if (!text) {
+            await showToast("Aucun vin dans ta liste à racheter.");
+            return;
+        }
+
+        if (!isDemo && typeof sdk !== "undefined") {
+            try {
+                await sdk.clipboard.copy(text);
+                await showToast("Liste copiée dans le presse-papiers");
+                return;
+            } catch (err) {
+                // fallback below
+            }
+        }
+
+        try {
+            const ta = document.createElement("textarea");
+            ta.value = text;
+            ta.style.position = "fixed";
+            ta.style.opacity = "0";
+            document.body.appendChild(ta);
+            ta.select();
+            document.execCommand("copy");
+            ta.remove();
+            await showToast("Liste de courses copiée !");
+        } catch (err) {
+            await showToast("Impossible de copier la liste.");
+        }
+    }
+
+    async function shareRebuyList() {
+        const text = buildRebuyText();
+        if (!text) {
+            await showToast("Aucun vin dans ta liste à racheter.");
+            return;
+        }
+
+        if (!isDemo && typeof sdk !== "undefined") {
+            try {
+                await sdk.ui.shareText(text);
+                return;
+            } catch (err) {
+                await copyRebuyList();
+                return;
+            }
+        }
+        await copyRebuyList();
+    }
+
+    /* ---------- Composants UI ---------- */
+
+    function buildWineHeader(item, extraBadges, bigStock = false) {
+        const head = el("div", "wine-head");
+        const dot = el("span", "color-dot");
+        dot.style.background = item.colorHex;
+
+        const main = el("div", "wine-head-main");
+        const titleRow = el("div", "wine-title-row");
+        titleRow.append(el("span", "wine-name", item.name));
+        if (item.vintage) titleRow.append(el("span", "wine-vintage nums", String(item.vintage)));
+
+        const subParts = [
+            item.appellationName || item.regionName,
+            fmtEstimatedPrice(item.estimatePrice, state.currency)
+        ].filter(Boolean);
+
+        main.append(titleRow);
+        if (subParts.length) main.append(el("div", "wine-sub", subParts.join(" · ")));
+
+        const badges = el("div", "badges-row");
+        const stockText = item.bottles === 0
+            ? "Stock épuisé · 0 btl"
+            : (bigStock ? `${item.bottles} btl restante${item.bottles > 1 ? "s" : ""}` : `Encore ${item.bottles} btl en cave`);
+        badges.append(el("span", `badge nums ${item.bottles === 0 ? "zero" : "ok"}${bigStock ? " big" : ""}`, stockText));
+
+        const winStr = fmtDrinkWindow(item.drinkFrom, item.drinkTo);
+        if (winStr) {
+            badges.append(el("span", "badge nums", `Fenêtre PLOC : ${winStr}`));
+        }
+        if (extraBadges) {
+            for (const b of extraBadges) badges.append(b);
+        }
+        main.append(badges);
+
+        head.append(dot, main);
+        return head;
+    }
+
+    function buildMaturityBadge(maturityVal) {
+        const m = maturityVal ? MAT_BY_VAL.get(maturityVal) : null;
+        if (!m) return null;
+        return el("span", `badge ${m.badgeCls}`, `${m.icon} ${m.label}`);
+    }
+
+    function buildScoreBox(label, val) {
+        const box = el("div", "score-box");
+        box.append(el("div", "score-box-lbl", label), el("div", "score-box-stars", starsStr(val)));
+        return box;
+    }
+
+    function buildRatingForm(item, initialDraft, options) {
+        const draft = {
+            g: initialDraft?.g || 0,
+            qp: initialDraft?.qp || 0,
+            r: initialDraft?.r || 0,
+            maturity: initialDraft?.maturity || null,
+            memo: initialDraft?.memo || "",
+            syncPloc: initialDraft?.syncPloc !== undefined ? initialDraft.syncPloc : true,
+            adjustWindow: Boolean(initialDraft?.adjustWindow)
+        };
+
+        const wrap = el("div");
+        const criteriaList = el("div", "criteria-list");
+        const takeawayHost = el("div");
+        const windowAdjustHost = el("div");
+        const syncHint = el("div", "sync-hint");
+        const saveBtn = el("button", "btn-primary", options.saveLabel || "Enregistrer");
+        saveBtn.type = "button";
+
+        const updateDynamicSections = () => {
+            // 1. Live takeaway line
+            takeawayHost.innerHTML = "";
+            const takeawayText = maturityTakeaway(draft.maturity, item.bottles);
+            if (takeawayText) {
+                takeawayHost.append(el("div", `takeaway-box ${draft.maturity}`, takeawayText));
+            }
+
+            // 2. Contextual PLOC drinking window adjustment checkbox (opt-in)
+            windowAdjustHost.innerHTML = "";
+            const canAdjust = draft.syncPloc && item.bottles > 0 && (draft.maturity === "young" || draft.maturity === "past");
+            if (canAdjust) {
+                const box = el("div", "window-adjust-box");
+                const lbl = el("label", "sync-toggle");
+                const chk = document.createElement("input");
+                chk.type = "checkbox";
+                chk.checked = draft.adjustWindow;
+                chk.addEventListener("change", () => {
+                    draft.adjustWindow = chk.checked;
+                    if (options.onDraftChange) options.onDraftChange(draft);
+                    updateSyncHint();
+                });
+
+                const curWin = fmtDrinkWindow(item.drinkFrom, item.drinkTo);
+                const curSuffix = curWin ? ` (actuelle : ${curWin})` : "";
+                const txt = draft.maturity === "young"
+                    ? `Décaler le début de fenêtre PLOC à ${CURRENT_YEAR + 2}${curSuffix}`
+                    : `Avancer la fin de fenêtre PLOC à ${CURRENT_YEAR}${curSuffix}`;
+
+                lbl.append(chk, el("span", "", txt));
+                box.append(lbl);
+                windowAdjustHost.append(box);
+            } else {
+                draft.adjustWindow = false;
+            }
+
+            updateSyncHint();
+        };
+
+        const updateSyncHint = () => {
+            const ready = draft.g > 0 && draft.qp > 0 && draft.r > 0;
+            saveBtn.disabled = !ready;
+            if (!ready) {
+                syncHint.textContent = "Sélectionne 1 à 3★ sur les 3 critères pour enregistrer.";
+                return;
+            }
+            if (!draft.syncPloc) {
+                syncHint.textContent = "Enregistrement local uniquement (fiche PLOC non modifiée).";
+                return;
+            }
+            const parts = ["note en commentaire"];
+            parts.push(draft.r === 3 ? `tag « ${REBUY_TAG} »` : `sans tag « ${REBUY_TAG} »`);
+            if (draft.adjustWindow) {
+                const nextWin = computeAdjustedWindow(item, draft.maturity);
+                if (nextWin) parts.push(`fenêtre ${nextWin.from}–${nextWin.to}`);
+            }
+            syncHint.textContent = `Aperçu PLOC : ${parts.join(" · ")}.`;
+        };
+
+        // 3 star criteria
+        for (const crit of CRITERIA) {
+            const row = el("div", "criterion-row");
+            row.append(el("div", "criterion-label", crit.label));
+            const grid = el("div", "stars-grid");
+            const buttons = [];
+
+            for (const opt of crit.opts) {
+                const btn = el("button", "star-btn" + (draft[crit.field] === opt.v ? " selected" : ""));
+                btn.type = "button";
+                btn.append(el("span", "s-icons", opt.stars), el("span", "s-txt", opt.text));
+                btn.addEventListener("click", () => {
+                    draft[crit.field] = opt.v;
+                    if (options.onDraftChange) options.onDraftChange(draft);
+                    buttons.forEach((b, idx) => b.classList.toggle("selected", crit.opts[idx].v === draft[crit.field]));
+                    updateSyncHint();
+                });
+                buttons.push(btn);
+                grid.append(btn);
+            }
+
+            row.append(grid);
+            criteriaList.append(row);
+        }
+
+        // 4th criterion : Maturité à l'ouverture (optional 1-tap toggle pills)
+        const matRow = el("div", "criterion-row");
+        const matHead = el("div", "criterion-label");
+        matHead.append(el("span", "", "Maturité à l'ouverture"), el("span", "", "Facultatif"));
+        matRow.append(matHead);
+
+        const matGrid = el("div", "stars-grid");
+        const matButtons = [];
+        for (const opt of MATURITY_OPTS) {
+            const btn = el("button", "mat-btn" + (draft.maturity === opt.val ? ` selected-${opt.val}` : ""));
+            btn.type = "button";
+            btn.append(
+                el("span", "m-title", `${opt.icon} ${opt.label}`),
+                el("span", "m-hint", opt.hint)
+            );
+            btn.addEventListener("click", () => {
+                draft.maturity = draft.maturity === opt.val ? null : opt.val;
+                draft.adjustWindow = false;
+                if (options.onDraftChange) options.onDraftChange(draft);
+                matButtons.forEach((b, idx) => {
+                    const v = MATURITY_OPTS[idx].val;
+                    b.className = "mat-btn" + (draft.maturity === v ? ` selected-${v}` : "");
+                });
+                updateDynamicSections();
+            });
+            matButtons.push(btn);
+            matGrid.append(btn);
+        }
+        matRow.append(matGrid, takeawayHost);
+        criteriaList.append(matRow);
+
+        // Memo
+        const memoInput = el("input", "memo-input");
+        memoInput.type = "text";
+        memoInput.maxLength = 160;
+        memoInput.placeholder = "Note rapide : ex. carafé 1h, superbe sur magret…";
+        memoInput.value = draft.memo;
+        memoInput.addEventListener("input", e => {
+            draft.memo = e.target.value;
+            if (options.onDraftChange) options.onDraftChange(draft);
+        });
+
+        // Sync checkbox
+        const syncLabel = el("label", "sync-toggle");
+        const syncCheck = document.createElement("input");
+        syncCheck.type = "checkbox";
+        syncCheck.checked = draft.syncPloc;
+        syncCheck.addEventListener("change", () => {
+            draft.syncPloc = syncCheck.checked;
+            if (options.onDraftChange) options.onDraftChange(draft);
+            updateDynamicSections();
+        });
+        syncLabel.append(syncCheck, el("span", "", `Synchroniser sur la fiche PLOC (note + tag ${REBUY_TAG} si 3★)`));
+
+        // Actions
+        const actions = el("div", "card-actions");
+        saveBtn.addEventListener("click", async () => {
+            saveBtn.disabled = true;
+            await options.onSave(draft);
+        });
+        actions.append(saveBtn);
+
+        if (options.onSkip) {
+            const skipBtn = el("button", "btn-secondary", "Ignorer");
+            skipBtn.type = "button";
+            skipBtn.addEventListener("click", options.onSkip);
+            actions.append(skipBtn);
+        }
+
+        if (options.onDelete) {
+            const delBtn = el("button", "mini-btn danger", "Supprimer");
+            delBtn.type = "button";
+            delBtn.addEventListener("click", options.onDelete);
+            actions.append(delBtn);
+        }
+
+        wrap.append(criteriaList, memoInput, syncLabel, windowAdjustHost, syncHint, actions);
+        updateDynamicSections();
+        return wrap;
+    }
+
+    /* ---------- Rendu des 4 Onglets ---------- */
+
+    function renderDemoBanner() {
+        const host = $("demoBannerHost");
+        host.innerHTML = "";
+        if (!isDemo) return;
+        const bar = el("div", "demo-banner");
+        const left = el("div", "demo-left");
+        left.append(el("span", "demo-dot"), el("span", "", "Mode aperçu — ouvre cette page dans PLOC pour noter tes vrais vins."));
+        const close = el("button", "icon-btn", "✕");
+        close.type = "button";
+        close.setAttribute("aria-label", "Fermer");
+        close.addEventListener("click", () => bar.remove());
+        bar.append(left, close);
+        host.append(bar);
+    }
+
+    function renderToRateTab(statsMap, toRateItems) {
+        const pillsHost = $("periodPills");
+        pillsHost.innerHTML = "";
+        const periodDefs = [
+            ...(state.checkpoint ? [{ id: "checkpoint", label: "Depuis le dernier jalon" }] : []),
+            { id: "30d", label: "30 jours" },
+            { id: "90d", label: "90 jours" },
+            { id: "all", label: "Tout l'historique" }
+        ];
+        if (state.period === "checkpoint" && !state.checkpoint) state.period = "30d";
+
+        for (const p of periodDefs) {
+            const btn = el("button", "pill-btn" + (state.period === p.id ? " active" : ""), p.label);
+            btn.type = "button";
+            btn.addEventListener("click", () => {
+                state.period = p.id;
+                renderAll();
+            });
+            pillsHost.append(btn);
+        }
+
+        const cpHost = $("checkpointBar");
+        cpHost.innerHTML = "";
+        const cpInfo = el("div", "checkpoint-info");
+        cpInfo.append(
+            el("span", "checkpoint-label", state.checkpoint ? `Jalon : ${fmtDate(state.checkpoint)}` : "Aucun jalon défini"),
+            el("span", "checkpoint-sub", "Repère pour noter les vins bus entre deux sessions")
+        );
+
+        const cpActions = el("div", "checkpoint-actions");
+        const setNowBtn = el("button", "mini-btn accent", "Marquer le jalon à aujourd'hui");
+        setNowBtn.type = "button";
+        setNowBtn.addEventListener("click", async () => {
+            state.checkpoint = Date.now();
+            state.period = "checkpoint";
+            await saveStorageKey(KEY_CHECKPOINT, state.checkpoint);
+            await showToast("Jalon fixé à aujourd'hui");
+            renderAll();
+        });
+        cpActions.append(setNowBtn);
+
+        if (state.checkpoint) {
+            const clearBtn = el("button", "mini-btn", "Effacer");
+            clearBtn.type = "button";
+            clearBtn.addEventListener("click", async () => {
+                state.checkpoint = null;
+                if (state.period === "checkpoint") state.period = "30d";
+                await saveStorageKey(KEY_CHECKPOINT, null);
+                await showToast("Jalon effacé");
+                renderAll();
+            });
+            cpActions.append(clearBtn);
+        }
+        cpHost.append(cpInfo, cpActions);
+
+        const listHost = $("toRateList");
+        listHost.innerHTML = "";
+
+        if (!toRateItems.length) {
+            const empty = el("div", "card empty-card");
+            empty.append(
+                el("div", "empty-icon", "🍷"),
+                el("h3", "empty-title", "Tous tes vins récents sont notés !"),
+                el("p", "empty-text", "Change la période ci-dessus pour voir des dégustations plus anciennes, ou note manuellement une bouteille de ta cave.")
+            );
+            const btn = el("button", "btn-secondary", "+ Noter un autre vin");
+            btn.type = "button";
+            btn.addEventListener("click", openPickerSheet);
+            empty.append(btn);
+            listHost.append(empty);
+            return;
+        }
+
+        for (const item of toRateItems) {
+            const card = el("article", "card");
+            const dateBadge = el("span", "badge nums", "Bu le " + fmtDate(item.lastConsumedAt));
+            card.append(buildWineHeader(item, [dateBadge]));
+
+            const form = buildRatingForm(item, state.drafts[item.id], {
+                saveLabel: "Enregistrer",
+                onDraftChange: d => { state.drafts[item.id] = { ...d }; },
+                onSave: d => saveEvaluation(item.id, d, item.lastConsumedAt),
+                onSkip: () => dismissWine(item.id, item.lastConsumedAt)
+            });
+            card.append(form);
+
+            const foot = el("div", "card-footer-row");
+            const openBtn = el("button", "link-btn", "Fiche PLOC →");
+            openBtn.type = "button";
+            openBtn.addEventListener("click", () => openInPloc(item.id));
+            foot.append(openBtn);
+            card.append(foot);
+
+            listHost.append(card);
+        }
+    }
+
+    function renderRebuyTab(rebuyRows) {
+        const pillsHost = $("rebuyPills");
+        pillsHost.innerHTML = "";
+        const filters = [
+            { id: "all", label: "Tous" },
+            { id: "empty", label: "Stock épuisé (0 btl)" },
+            { id: "priority", label: "Prioritaires (3★)" }
+        ];
+        for (const f of filters) {
+            const btn = el("button", "pill-btn" + (state.rebuyFilter === f.id ? " active" : ""), f.label);
+            btn.type = "button";
+            btn.addEventListener("click", () => {
+                state.rebuyFilter = f.id;
+                renderAll();
+            });
+            pillsHost.append(btn);
+        }
+
+        const budgetHost = $("rebuyBudget");
+        budgetHost.innerHTML = "";
+        if (rebuyRows.length) {
+            const priced = rebuyRows.filter(x => typeof x.item.estimatePrice === "number" && x.item.estimatePrice > 0);
+            const sum = priced.reduce((acc, x) => acc + x.item.estimatePrice, 0);
+            const missing = rebuyRows.length - priced.length;
+
+            const left = el("div", "checkpoint-info");
+            left.append(
+                el("span", "checkpoint-label nums", `${FMT_INT.format(rebuyRows.length)} vin${rebuyRows.length > 1 ? "s" : ""} (1 btl de chaque)`),
+                el("span", "checkpoint-sub", missing > 0 ? `${missing} sans prix estimé` : "Basé sur le prix estimé PLOC")
+            );
+            const right = el("span", "budget-total nums", priced.length ? fmtMoney(sum, state.currency) : "–");
+            budgetHost.append(left, right);
+            budgetHost.classList.remove("hidden");
+        } else {
+            budgetHost.classList.add("hidden");
+        }
+
+        const listHost = $("rebuyList");
+        listHost.innerHTML = "";
+
+        if (!rebuyRows.length) {
+            const empty = el("div", "card empty-card");
+            empty.append(
+                el("div", "empty-icon", "🛒"),
+                el("h3", "empty-title", "Aucun vin à racheter ici"),
+                el("p", "empty-text", "Les vins notés 2★ ou 3★ sur « Envie de racheter » apparaîtront automatiquement ici.")
+            );
+            listHost.append(empty);
+            return;
+        }
+
+        const priority = rebuyRows.filter(x => x.rating.r === 3);
+        const occasional = rebuyRows.filter(x => x.rating.r === 2);
+
+        const renderGroup = (title, rows) => {
+            if (!rows.length) return;
+            const sec = el("div", "section-title");
+            sec.append(el("span", "", title), el("span", "nums", String(rows.length)));
+            listHost.append(sec);
+
+            for (const { item, rating } of rows) {
+                const card = el("article", "card");
+                const extra = [
+                    rating.r === 3 ? el("span", "badge gold", "★★★ Prioritaire") : el("span", "badge", "★★ À l'occasion")
+                ];
+                const matBadge = buildMaturityBadge(rating.maturity);
+                if (matBadge) extra.push(matBadge);
+
+                card.append(buildWineHeader(item, extra));
+
+                const strip = el("div", "scores-strip");
+                strip.append(
+                    buildScoreBox("Goût", rating.g),
+                    buildScoreBox("Qualité/Prix", rating.qp),
+                    buildScoreBox("Rachat", rating.r)
+                );
+                card.append(strip);
+
+                if (rating.memo) card.append(el("div", "memo-quote", rating.memo));
+
+                const foot = el("div", "card-footer-row");
+                const openBtn = el("button", "link-btn", "Ouvrir dans PLOC");
+                openBtn.type = "button";
+                openBtn.addEventListener("click", () => openInPloc(item.id));
+
+                const editBtn = el("button", "mini-btn", "Modifier");
+                editBtn.type = "button";
+                editBtn.addEventListener("click", () => openEditSheet(item, rating));
+
+                foot.append(openBtn, editBtn);
+                card.append(foot);
+                listHost.append(card);
+            }
+        };
+
+        renderGroup("Prioritaires (3★)", priority);
+        renderGroup("À l'occasion (2★)", occasional);
+    }
+
+    function renderMaturityTab(statsMap) {
+        const withStock = getMaturityList(statsMap, true);
+        const allMat = getMaturityList(statsMap, false);
+        const activeList = state.maturityOnlyStock ? withStock : allMat;
+
+        // Stock toggle pills
+        const stockPills = $("maturityStockPills");
+        stockPills.innerHTML = "";
+        const s1 = el("button", "pill-btn" + (state.maturityOnlyStock ? " active" : ""), `Avec stock restant (${withStock.length})`);
+        s1.type = "button";
+        s1.addEventListener("click", () => {
+            state.maturityOnlyStock = true;
+            renderAll();
+        });
+        const s2 = el("button", "pill-btn" + (!state.maturityOnlyStock ? " active" : ""), `Inclure stock épuisé (${allMat.length})`);
+        s2.type = "button";
+        s2.addEventListener("click", () => {
+            state.maturityOnlyStock = false;
+            renderAll();
+        });
+        stockPills.append(s1, s2);
+
+        // 3 tappable KPI counters
+        const pastRows = activeList.filter(x => x.rating.maturity === "past");
+        const peakRows = activeList.filter(x => x.rating.maturity === "peak");
+        const youngRows = activeList.filter(x => x.rating.maturity === "young");
+
+        const kpiHost = $("maturityKpis");
+        kpiHost.innerHTML = "";
+        const kpiDefs = [
+            { id: "past", cls: "past", num: pastRows.length, lbl: "À ouvrir vite" },
+            { id: "peak", cls: "peak", num: peakRows.length, lbl: "À l'apogée" },
+            { id: "young", cls: "young", num: youngRows.length, lbl: "À patienter" }
+        ];
+        for (const k of kpiDefs) {
+            const btn = el("button", `mat-kpi-btn ${k.cls}${state.maturityFocus === k.id ? " active" : ""}`);
+            btn.type = "button";
+            btn.append(el("span", "mat-kpi-num nums", String(k.num)), el("span", "mat-kpi-lbl", k.lbl));
+            btn.addEventListener("click", () => {
+                state.maturityFocus = state.maturityFocus === k.id ? "all" : k.id;
+                renderAll();
+            });
+            kpiHost.append(btn);
+        }
+
+        const listHost = $("maturityList");
+        listHost.innerHTML = "";
+
+        if (!activeList.length) {
+            const empty = el("div", "card empty-card");
+            empty.append(
+                el("div", "empty-icon", "⏳"),
+                el("h3", "empty-title", "Aucun suivi de maturité"),
+                el("p", "empty-text", "Indique si un vin était « Trop jeune », « À son apogée » ou « Trop attendu » dans l'onglet « À noter » pour piloter tes bouteilles restantes.")
+            );
+            listHost.append(empty);
+            return;
+        }
+
+        const sections = [
+            { key: "past", title: "⏳ À ouvrir vite", cls: "danger", rows: pastRows, advice: b => b > 0 ? `Sur le déclin — ouvre tes ${b} btl restantes en priorité.` : "Jugé trop attendu lors de la dégustation." },
+            { key: "peak", title: "✨ À son apogée — parfait maintenant", cls: "ok", rows: peakRows, advice: b => b > 0 ? `En plein équilibre — profites-en sur tes ${b} btl restantes !` : "Dégusté à son apogée." },
+            { key: "young", title: "🌱 À faire patienter", cls: "young", rows: youngRows, advice: b => b > 0 ? `Encore jeune — laisse reposer tes ${b} btl restantes en cave.` : "Jugé encore jeune à l'ouverture." }
+        ];
+
+        for (const sec of sections) {
+            if (state.maturityFocus !== "all" && state.maturityFocus !== sec.key) continue;
+            if (!sec.rows.length) continue;
+
+            const head = el("div", `section-title ${sec.cls}`);
+            head.append(el("span", "", sec.title), el("span", "nums", String(sec.rows.length)));
+            listHost.append(head);
+
+            for (const { item, rating } of sec.rows) {
+                const card = el("article", "card");
+                const dateBadge = el("span", "badge nums", "Noté le " + fmtDate(rating.updatedAt));
+                card.append(buildWineHeader(item, [dateBadge], true));
+
+                const takeaway = el("div", `takeaway-box ${sec.key}`, sec.advice(item.bottles));
+                card.append(takeaway);
+
+                const strip = el("div", "scores-strip");
+                strip.append(
+                    buildScoreBox("Goût", rating.g),
+                    buildScoreBox("Qualité/Prix", rating.qp),
+                    buildScoreBox("Rachat", rating.r)
+                );
+                card.append(strip);
+
+                if (rating.memo) card.append(el("div", "memo-quote", rating.memo));
+
+                const foot = el("div", "card-footer-row");
+                const openBtn = el("button", "link-btn", "Ouvrir dans PLOC");
+                openBtn.type = "button";
+                openBtn.addEventListener("click", () => openInPloc(item.id));
+
+                const editBtn = el("button", "mini-btn", "Modifier l'avis");
+                editBtn.type = "button";
+                editBtn.addEventListener("click", () => openEditSheet(item, rating));
+
+                foot.append(openBtn, editBtn);
+                card.append(foot);
+                listHost.append(card);
+            }
+        }
+    }
+
+    function renderHistoryTab(historyRows) {
+        const pillsHost = $("historyMatPills");
+        pillsHost.innerHTML = "";
+        const mFilters = [
+            { id: "all", label: "Toutes maturités" },
+            { id: "past", label: "⏳ Trop attendu" },
+            { id: "peak", label: "✨ À l'apogée" },
+            { id: "young", label: "🌱 Trop jeune" }
+        ];
+        for (const f of mFilters) {
+            const btn = el("button", "pill-btn" + (state.historyMatFilter === f.id ? " active" : ""), f.label);
+            btn.type = "button";
+            btn.addEventListener("click", () => {
+                state.historyMatFilter = f.id;
+                state.historyVisible = HISTORY_PAGE;
+                renderAll();
+            });
+            pillsHost.append(btn);
+        }
+
+        const listHost = $("historyList");
+        const moreHost = $("historyMoreHost");
+        listHost.innerHTML = "";
+        moreHost.innerHTML = "";
+
+        if (!historyRows.length) {
+            const empty = el("div", "card empty-card");
+            empty.append(
+                el("div", "empty-icon", "📒"),
+                el("h3", "empty-title", "Aucune évaluation trouvée"),
+                el("p", "empty-text", state.historySearch || state.historyMatFilter !== "all" ? "Essaie avec un autre filtre." : "Tes vins notés s'afficheront ici au fur et à mesure.")
+            );
+            listHost.append(empty);
+            return;
+        }
+
+        for (const { item, rating } of historyRows.slice(0, state.historyVisible)) {
+            const card = el("article", "card");
+            const extra = [
+                rating.synced ? el("span", "badge ok", "Sync PLOC") : el("span", "badge warn", "Local"),
+                el("span", "badge nums", fmtDate(rating.updatedAt))
+            ];
+            const matBadge = buildMaturityBadge(rating.maturity);
+            if (matBadge) extra.unshift(matBadge);
+
+            card.append(buildWineHeader(item, extra));
+
+            const strip = el("div", "scores-strip");
+            strip.append(
+                buildScoreBox("Goût", rating.g),
+                buildScoreBox("Qualité/Prix", rating.qp),
+                buildScoreBox("Rachat", rating.r)
+            );
+            card.append(strip);
+
+            if (rating.memo) card.append(el("div", "memo-quote", rating.memo));
+
+            const foot = el("div", "card-footer-row");
+            const openBtn = el("button", "link-btn", "Fiche PLOC");
+            openBtn.type = "button";
+            openBtn.addEventListener("click", () => openInPloc(item.id));
+
+            const rightBtns = el("div", "checkpoint-actions");
+            const editBtn = el("button", "mini-btn", "Modifier");
+            editBtn.type = "button";
+            editBtn.addEventListener("click", () => openEditSheet(item, rating));
+
+            const delBtn = el("button", "mini-btn danger", "Supprimer");
+            delBtn.type = "button";
+            delBtn.addEventListener("click", () => deleteEvaluation(item.id));
+
+            rightBtns.append(editBtn, delBtn);
+            foot.append(openBtn, rightBtns);
+            card.append(foot);
+            listHost.append(card);
+        }
+
+        if (historyRows.length > state.historyVisible) {
+            const rem = historyRows.length - state.historyVisible;
+            const moreBtn = el("button", "btn-secondary", `Afficher plus (${rem} restant${rem > 1 ? "s" : ""})`);
+            moreBtn.type = "button";
+            moreBtn.style.width = "100%";
+            moreBtn.addEventListener("click", () => {
+                state.historyVisible += HISTORY_PAGE;
+                renderHistoryTab(historyRows);
+            });
+            moreHost.append(moreBtn);
+        }
+    }
+
+    function renderAll() {
+        const statsMap = computeWineStats();
+        const toRateItems = getToRateList(statsMap);
+        const rebuyRows = getRebuyList(statsMap);
+        const maturityStockRows = getMaturityList(statsMap, true);
+        const historyRows = getHistoryList(statsMap);
+
+        const totalRated = Object.keys(state.ratings).length;
+        const totalRebuy = Object.values(state.ratings).filter(r => r && r.r >= 2).length;
+        const urgentCount = maturityStockRows.filter(x => x.rating.maturity === "past").length;
+
+        $("summary").textContent = `${FMT_INT.format(toRateItems.length)} à noter · ${FMT_INT.format(totalRebuy)} à racheter · ${FMT_INT.format(maturityStockRows.length)} suivis en cave`;
+        $("cntToRate").textContent = String(toRateItems.length);
+        $("cntRebuy").textContent = String(totalRebuy);
+        $("cntMaturity").textContent = String(maturityStockRows.length);
+        $("cntHistory").textContent = String(totalRated);
+
+        const alertPill = $("urgentAlertPill");
+        if (urgentCount > 0) {
+            alertPill.textContent = `⚠ ${urgentCount} vin${urgentCount > 1 ? "s" : ""} à ouvrir vite`;
+            alertPill.classList.remove("hidden");
+        } else {
+            alertPill.classList.add("hidden");
+        }
+
+        renderToRateTab(statsMap, toRateItems);
+        renderRebuyTab(rebuyRows);
+        renderMaturityTab(statsMap);
+        renderHistoryTab(historyRows);
+    }
+
+    /* ---------- Navigation & Bottom Sheets ---------- */
+
+    function switchTab(tab) {
+        state.activeTab = tab;
+        const defs = [
+            { id: "toRate", btn: "tabToRate", view: "viewToRate" },
+            { id: "rebuy", btn: "tabRebuy", view: "viewRebuy" },
+            { id: "maturity", btn: "tabMaturity", view: "viewMaturity" },
+            { id: "history", btn: "tabHistory", view: "viewHistory" }
+        ];
+        for (const d of defs) {
+            const active = d.id === tab;
+            $(d.btn).classList.toggle("active", active);
+            $(d.btn).setAttribute("aria-selected", String(active));
+            $(d.view).classList.toggle("hidden", !active);
+        }
+        window.scrollTo({ top: 0, behavior: "instant" });
+    }
+
+    async function openPickerSheet() {
+        if (!isDemo && typeof sdk !== "undefined") {
+            const items = state.allWines.map(w => ({
+                id: w.id,
+                text: `${w.name}${w.vintage ? " " + w.vintage : ""} (${w.bottles} btl)`
+            }));
+            const chosen = await sdk.dialog.pick({ title: "Choisir un vin à noter", items });
+            if (chosen && chosen.id) {
+                const statsMap = computeWineStats();
+                const enriched = getEnrichedWine(chosen.id, statsMap);
+                if (enriched) openEditSheet(enriched, state.ratings[chosen.id] || null);
+            }
+            return;
+        }
+        $("pickerSearch").value = "";
+        renderPickerList("");
+        $("pickerSheet").classList.add("open");
+    }
+
+    function closePickerSheet() {
+        $("pickerSheet").classList.remove("open");
+    }
+
+    function renderPickerList(query) {
+        const host = $("pickerList");
+        host.innerHTML = "";
+        const q = query.trim().toLowerCase();
+        const statsMap = computeWineStats();
+
+        const matches = state.allWines
+            .filter(w => {
+                if (!q) return true;
+                const hay = [w.name, w.vintage ? String(w.vintage) : "", w.regionName, w.appellationName].join(" ").toLowerCase();
+                return hay.includes(q);
+            })
+            .slice(0, 40);
+
+        if (!matches.length) {
+            host.append(el("li", "empty-text", "Aucun vin trouvé."));
+            return;
+        }
+
+        for (const w of matches) {
+            const li = el("li");
+            const btn = el("button", "picker-item-btn");
+            btn.type = "button";
+
+            const left = el("div", "wine-head-main");
+            left.append(
+                el("div", "wine-name", w.name + (w.vintage ? " " + w.vintage : "")),
+                el("div", "wine-sub", [w.appellationName || w.regionName, w.bottles + " btl"].filter(Boolean).join(" · "))
+            );
+
+            const right = state.ratings[w.id]
+                ? el("span", "badge gold", starsStr(state.ratings[w.id].r))
+                : el("span", "badge", "Noter");
+
+            btn.append(left, right);
+            btn.addEventListener("click", () => {
+                closePickerSheet();
+                const enriched = getEnrichedWine(w.id, statsMap);
+                openEditSheet(enriched, state.ratings[w.id] || null);
+            });
+            li.append(btn);
+            host.append(li);
+        }
+    }
+
+    function openEditSheet(item, existingRating) {
+        $("editTitle").textContent = existingRating ? "Modifier l'évaluation" : "Évaluer ce vin";
+        const body = $("editBody");
+        body.innerHTML = "";
+        body.append(buildWineHeader(item, []));
+
+        const form = buildRatingForm(item, existingRating, {
+            saveLabel: "Enregistrer",
+            onSave: async draft => {
+                await saveEvaluation(item.id, draft, item.lastConsumedAt || Date.now());
+                closeEditSheet();
+            },
+            onDelete: existingRating ? () => deleteEvaluation(item.id) : null
+        });
+        body.append(form);
+        $("editSheet").classList.add("open");
+    }
+
+    function closeEditSheet() {
+        $("editSheet").classList.remove("open");
+    }
+
+    /* ---------- Initialisation ---------- */
+
+    function bindEvents() {
+        $("tabToRate").addEventListener("click", () => switchTab("toRate"));
+        $("tabRebuy").addEventListener("click", () => switchTab("rebuy"));
+        $("tabMaturity").addEventListener("click", () => switchTab("maturity"));
+        $("tabHistory").addEventListener("click", () => switchTab("history"));
+
+        $("urgentAlertPill").addEventListener("click", () => {
+            state.maturityOnlyStock = true;
+            state.maturityFocus = "past";
+            renderAll();
+            switchTab("maturity");
+        });
+
+        $("includeNonTasted").addEventListener("change", e => {
+            state.includeNonTasted = e.target.checked;
+            renderAll();
+        });
+
+        $("openPickerBtn").addEventListener("click", openPickerSheet);
+        $("pickerClose").addEventListener("click", closePickerSheet);
+        $("pickerSheet").addEventListener("click", e => { if (e.target === $("pickerSheet")) closePickerSheet(); });
+        $("pickerSearch").addEventListener("input", e => renderPickerList(e.target.value));
+
+        $("editClose").addEventListener("click", closeEditSheet);
+        $("editSheet").addEventListener("click", e => { if (e.target === $("editSheet")) closeEditSheet(); });
+
+        $("shareRebuyBtn").addEventListener("click", shareRebuyList);
+        $("copyRebuyBtn").addEventListener("click", copyRebuyList);
+
+        $("historySearch").addEventListener("input", e => {
+            state.historySearch = e.target.value;
+            state.historyVisible = HISTORY_PAGE;
+            renderAll();
+        });
+        $("historySort").addEventListener("change", e => {
+            state.historySort = e.target.value;
+            renderAll();
+        });
+
+        document.addEventListener("keydown", e => {
+            if (e.key === "Escape") {
+                closePickerSheet();
+                closeEditSheet();
+            }
+        });
+    }
+
+    async function init() {
+        bindEvents();
+        if (isDemo) {
+            buildDemoData();
+        } else {
+            await loadPlocData();
+        }
+        renderDemoBanner();
+        renderAll();
+    }
+
+    init().catch(error => {
+        if (error && error.code === "PERMISSION_DENIED" && typeof sdk !== "undefined") {
+            return sdk.ui.closeWindow();
+        }
+        $("summary").textContent = "Erreur : " + (error?.message || "impossible de charger la cave.");
+    });
+})();
+</script>
+</body>
+</html>

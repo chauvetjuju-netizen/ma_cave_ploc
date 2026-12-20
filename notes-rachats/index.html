@@ -5,8 +5,8 @@
 <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
 <meta name="ploc:name" content="Notes & Rachats">
 <meta name="ploc:icon" content="tasting">
-<meta name="description" content="Notation rapide des vins bus (goût, qualité/prix, rachat, maturité) et suivi des bouteilles restantes et rachats.">
-<meta name="ploc:version" content="1.2.0">
+<meta name="description" content="Notation rapide des vins bus (goût, qualité/prix, rachat, maturité) et liste de rachat au prix estimé PLOC.">
+<meta name="ploc:version" content="1.3.0">
 <meta name="ploc:category" content="tasting">
 <meta name="ploc:permissions" content="write">
 <title>Notes &amp; Rachats</title>
@@ -1063,6 +1063,7 @@
         </div>
         <p class="subtitle nums" id="summary">Chargement…</p>
         <div id="demoBannerHost"></div>
+        <div id="permBannerHost"></div>
     </header>
 
     <nav class="tabs-bar" aria-label="Navigation">
@@ -1229,7 +1230,7 @@
     const isDemo = typeof sdk === "undefined" || Boolean(sdk.isMock);
 
     const state = {
-        canWrite: false,
+        writeDenied: false,
         currency: "EUR",
         winesById: new Map(),
         allWines: [],
@@ -1403,36 +1404,36 @@
             box.classList.add("open");
 
             const cleanup = result => {
-                box.classList.remove("open");
-                $("demoDialogOk").onclick = null;
-                $("demoDialogCancel").onclick = null;
-                resolve(result);
-            };
-            $("demoDialogOk").onclick = () => cleanup(true);
-            $("demoDialogCancel").onclick = () => cleanup(false);
-        });
-    }
+    /* ---------- Storage (PLOC sdk.storage + localStorage backup) ---------- */
 
-    /* ---------- Storage (PLOC sdk.storage + localStorage démo) ---------- */
-
-    async function saveStorageKey(key, value) {
-        if (isDemo) {
-            try {
-                localStorage.setItem(key, JSON.stringify(value));
-            } catch (err) {
-                // ignore quota errors in demo
-            }
-            return;
+    function writeLocalBackup(key, value) {
+        try {
+            localStorage.setItem(key, JSON.stringify(value));
+        } catch (err) {
+            // ignore quota errors
         }
-        await sdk.storage.set(key, value);
     }
 
-    function readDemoStorage(key, fallback) {
+    function readLocalBackup(key, fallback) {
         try {
             const raw = localStorage.getItem(key);
             return raw === null ? fallback : JSON.parse(raw);
         } catch (err) {
             return fallback;
+        }
+    }
+
+    async function saveStorageKey(key, value) {
+        writeLocalBackup(key, value);
+        if (isDemo) return true;
+        try {
+            await sdk.storage.set(key, value);
+            return true;
+        } catch (err) {
+            if (err && err.code === "PERMISSION_DENIED") {
+                state.writeDenied = true;
+            }
+            return false;
         }
     }
 
@@ -1496,20 +1497,20 @@
 
         state.canWrite = true;
         state.currency = "EUR";
+        state.writeDenied = false;
+        state.currency = "EUR";
         state.allWines = wines;
         state.winesById = new Map(wines.map(w => [w.id, w]));
         state.orders = rawOrders;
-        state.ratings = readDemoStorage(KEY_RATINGS, defaultRatings);
-        state.checkpoint = readDemoStorage(KEY_CHECKPOINT, now - 30 * DAY_MS);
-        state.dismissed = readDemoStorage(KEY_DISMISSED, {});
+        state.ratings = readLocalBackup(KEY_RATINGS, defaultRatings);
+        state.checkpoint = readLocalBackup(KEY_CHECKPOINT, now - 30 * DAY_MS);
+        state.dismissed = readLocalBackup(KEY_DISMISSED, {});
         state.period = state.checkpoint ? "checkpoint" : "30d";
     }
 
     async function loadPlocData() {
-        // Premier appel SEUL avant tout Promise.all (demande la permission une seule fois)
+        // Premier appel SEUL avant tout Promise.all (demande la permission lecture une seule fois)
         const info = await sdk.cellar.getInfo();
-        const perms = await sdk.app.getPermissions();
-        state.canWrite = Boolean(perms && perms.write);
         state.currency = info?.currency || "EUR";
 
         const [
@@ -1552,23 +1553,23 @@
                 appellationName: appMap.get(w.appellationId) || "",
                 tags,
                 tier: findTier(tags),
-                comments: (w.comments || "").trim(),
-                drinkFrom: w.drinkPeriod?.from ?? null,
-                drinkTo: w.drinkPeriod?.to ?? null
-            };
-        });
+        // Fusionne le backup local avec sdk.storage pour ne rien perdre si l'écriture avait été refusée
+        const localRatings = readLocalBackup(KEY_RATINGS, {});
+        const mergedRatings = (storedRatings && typeof storedRatings === "object") ? { ...storedRatings } : {};
+        if (localRatings && typeof localRatings === "object") {
+            for (const [id, r] of Object.entries(localRatings)) {
+                if (!mergedRatings[id] || (r.updatedAt || 0) > (mergedRatings[id].updatedAt || 0)) {
+                    mergedRatings[id] = r;
+                }
+            }
+        }
 
-        state.winesById = new Map(state.allWines.map(w => [w.id, w]));
-        state.orders = ordersCol.toArray().map(o => ({
-            wineId: o.wineId || null,
-            date: o.date instanceof Date ? o.date : null,
-            consumptions: o.consumptions ?? 0,
-            occasion: o.occasion ?? 0
-        }));
-
-        state.ratings = (storedRatings && typeof storedRatings === "object") ? storedRatings : {};
-        state.checkpoint = storedCheckpoint || null;
-        state.dismissed = (storedDismissed && typeof storedDismissed === "object") ? storedDismissed : {};
+        state.ratings = mergedRatings;
+        state.checkpoint = storedCheckpoint || readLocalBackup(KEY_CHECKPOINT, null);
+        state.dismissed = {
+            ...(readLocalBackup(KEY_DISMISSED, {}) || {}),
+            ...((storedDismissed && typeof storedDismissed === "object") ? storedDismissed : {})
+        };
         state.period = state.checkpoint ? "checkpoint" : "30d";
     }
 
@@ -1721,15 +1722,6 @@
     }
 
     async function syncRatingToPlocWine(wineId, entry, adjustWindow) {
-        if (!isDemo && typeof sdk !== "undefined") {
-            const perms = await sdk.app.getPermissions();
-            state.canWrite = Boolean(perms && perms.write);
-            if (!state.canWrite) {
-                await showAlert("Permission écriture manquante", "L'évaluation sera enregistrée uniquement en local dans la mini-app.");
-                return false;
-            }
-        }
-
         const localItem = state.winesById.get(wineId);
         const evalLine = formatEvaluationLine(entry);
         const nextWin = (adjustWindow && localItem && localItem.bottles > 0 && (entry.maturity === "young" || entry.maturity === "past"))
@@ -1754,7 +1746,7 @@
             cancelLabel: "Local uniquement"
         });
 
-        if (!confirmed) return false;
+        if (!confirmed) return { synced: false, denied: false };
 
         if (isDemo) {
             if (localItem) {
@@ -1767,11 +1759,12 @@
                     localItem.drinkTo = nextWin.to;
                 }
             }
-            return true;
+            return { synced: true, denied: false };
         }
 
-        await sdk.ploud.lock();
         try {
+            // Appel direct à wine.save() sans test getPermissions() ni ploud.lock() :
+            // c'est cet appel qui déclenche la demande native d'écriture dans PLOC.
             const wineObj = await sdk.cellar.wine.get(wineId);
             if (!wineObj) throw new Error("Vin introuvable dans PLOC.");
 
@@ -1788,6 +1781,7 @@
             }
 
             await wineObj.save();
+            state.writeDenied = false;
 
             if (localItem) {
                 localItem.tags = existingTags;
@@ -1797,16 +1791,20 @@
                     localItem.drinkTo = nextWin.to;
                 }
             }
-        } finally {
-            await sdk.ploud.unlock();
-        }
 
-        try {
-            await sdk.haptics.success();
+            try {
+                await sdk.haptics.success();
+            } catch (err) {
+                // ignore haptics error
+            }
+            return { synced: true, denied: false };
         } catch (err) {
-            // ignore haptics error
+            if (err && err.code === "PERMISSION_DENIED") {
+                state.writeDenied = true;
+                return { synced: false, denied: true };
+            }
+            throw err;
         }
-        return true;
     }
 
     async function saveEvaluation(wineId, draft, consumedAt) {
@@ -1821,9 +1819,12 @@
             synced: false
         };
 
+        let denied = false;
         if (draft.syncPloc !== false) {
             try {
-                entry.synced = await syncRatingToPlocWine(wineId, entry, Boolean(draft.adjustWindow));
+                const res = await syncRatingToPlocWine(wineId, entry, Boolean(draft.adjustWindow));
+                entry.synced = res.synced;
+                denied = res.denied;
             } catch (err) {
                 entry.synced = false;
                 await showToast("Enregistré en local (erreur PLOC : " + (err?.message || "inconnue") + ")");
@@ -1834,12 +1835,33 @@
         delete state.dismissed[wineId];
         delete state.drafts[wineId];
 
-        await Promise.all([
-            saveStorageKey(KEY_RATINGS, state.ratings),
-            saveStorageKey(KEY_DISMISSED, state.dismissed)
-        ]);
+        // Écriture séquentielle (jamais Promise.all) pour éviter plusieurs demandes d'autorisation
+        await saveStorageKey(KEY_RATINGS, state.ratings);
+        await saveStorageKey(KEY_DISMISSED, state.dismissed);
 
-        await showToast(entry.synced ? "Fiche PLOC mise à jour" : "Évaluation enregistrée (local)");
+        if (denied) {
+            await showToast("Écriture refusée par PLOC — note gardée en local.");
+        } else {
+            await showToast(entry.synced ? "Fiche PLOC mise à jour" : "Évaluation enregistrée (local)");
+        }
+        renderAll();
+    }
+
+    async function retrySyncSingle(wineId) {
+        const entry = state.ratings[wineId];
+        if (!entry) return;
+        try {
+            const res = await syncRatingToPlocWine(wineId, entry, false);
+            if (res.synced) {
+                entry.synced = true;
+                await saveStorageKey(KEY_RATINGS, state.ratings);
+                await showToast("Fiche PLOC synchronisée");
+            } else if (res.denied) {
+                await showToast("Écriture toujours refusée dans PLOC.");
+            }
+        } catch (err) {
+            await showToast("Erreur de synchronisation : " + (err?.message || "inconnue"));
+        }
         renderAll();
     }
 
@@ -2212,26 +2234,26 @@
         host.append(bar);
     }
 
-    function renderToRateTab(statsMap, toRateItems) {
-        const pillsHost = $("periodPills");
-        pillsHost.innerHTML = "";
-        const periodDefs = [
-            ...(state.checkpoint ? [{ id: "checkpoint", label: "Depuis le dernier jalon" }] : []),
-            { id: "30d", label: "30 jours" },
-            { id: "90d", label: "90 jours" },
-            { id: "all", label: "Tout l'historique" }
-        ];
-        if (state.period === "checkpoint" && !state.checkpoint) state.period = "30d";
-
-        for (const p of periodDefs) {
-            const btn = el("button", "pill-btn" + (state.period === p.id ? " active" : ""), p.label);
-            btn.type = "button";
-            btn.addEventListener("click", () => {
-                state.period = p.id;
-                renderAll();
-            });
-            pillsHost.append(btn);
-        }
+    function renderPermBanner() {
+        const host = $("permBannerHost");
+        host.innerHTML = "";
+        if (!state.writeDenied) return;
+        const bar = el("div", "demo-banner");
+        const left = el("div", "demo-left");
+        left.append(
+            el("span", "demo-dot"),
+            el("span", "", "Autorisation d'écriture refusée dans PLOC : tes notes sont gardées en local. Tu peux réessayer depuis « Historique ».")
+        );
+        const close = el("button", "icon-btn", "✕");
+        close.type = "button";
+        close.setAttribute("aria-label", "Fermer");
+        close.addEventListener("click", () => {
+            state.writeDenied = false;
+            bar.remove();
+        });
+        bar.append(left, close);
+        host.append(bar);
+    }
 
         const cpHost = $("checkpointBar");
         cpHost.innerHTML = "";
@@ -2578,6 +2600,12 @@
             openBtn.addEventListener("click", () => openInPloc(item.id));
 
             const rightBtns = el("div", "checkpoint-actions");
+            if (!rating.synced) {
+                const syncBtn = el("button", "mini-btn accent", "Synchroniser");
+                syncBtn.type = "button";
+                syncBtn.addEventListener("click", () => retrySyncSingle(item.id));
+                rightBtns.append(syncBtn);
+            }
             const editBtn = el("button", "mini-btn", "Modifier");
             editBtn.type = "button";
             editBtn.addEventListener("click", () => openEditSheet(item, rating));
@@ -2629,7 +2657,7 @@
         } else {
             alertPill.classList.add("hidden");
         }
-
+        renderPermBanner();
         renderToRateTab(statsMap, toRateItems);
         renderRebuyTab(rebuyRows);
         renderMaturityTab(statsMap);

@@ -6,7 +6,7 @@
 <meta name="ploc:name" content="Notes & Rachats">
 <meta name="ploc:icon" content="tasting">
 <meta name="description" content="Notation rapide des vins bus (goût, qualité/prix, rachat, maturité) et liste de rachat au prix estimé PLOC.">
-<meta name="ploc:version" content="1.3.0">
+<meta name="ploc:version" content="1.3.1">
 <meta name="ploc:category" content="tasting">
 <meta name="ploc:permissions" content="write">
 <title>Notes &amp; Rachats</title>
@@ -1052,6 +1052,16 @@
         max-width: calc(100vw - 32px);
         text-align: center;
     }
+
+    /* ---------- Discrete Version Footer ---------- */
+    .app-footer {
+        margin-top: 22px;
+        padding-top: 8px;
+        text-align: center;
+        font-size: 0.72rem;
+        color: var(--muted);
+        opacity: 0.75;
+    }
 </style>
 </head>
 <body>
@@ -1131,6 +1141,8 @@
         <div class="stack" id="historyList"></div>
         <div id="historyMoreHost"></div>
     </section>
+
+    <footer class="app-footer">Notes &amp; Rachats · v1.3.1</footer>
 </div>
 
 <!-- Bottom Sheet : Noter un autre vin (Mode démo) -->
@@ -1383,27 +1395,41 @@
         toastTimer = setTimeout(() => bar.classList.add("hidden"), 2600);
     }
 
-    async function showAlert(title, message) {
-        if (!isDemo && typeof sdk !== "undefined") {
-            await sdk.dialog.alert({ title, message });
-            return;
-        }
-        await showToast(`${title} : ${message}`);
-    }
-
     function showConfirm({ title, message, okLabel = "Confirmer", cancelLabel = "Annuler" }) {
         if (!isDemo && typeof sdk !== "undefined") {
             return sdk.dialog.confirm({ title, message, okLabel, cancelLabel });
         }
         return new Promise(resolve => {
+            const box = $("demoDialog");
+            const okBtn = $("demoDialogOk");
+            const cancelBtn = $("demoDialogCancel");
+
             $("demoDialogTitle").textContent = title || "Confirmation";
             $("demoDialogMsg").textContent = message || "";
-            $("demoDialogOk").textContent = okLabel;
-            $("demoDialogCancel").textContent = cancelLabel;
-            const box = $("demoDialog");
+            okBtn.textContent = okLabel;
+            cancelBtn.textContent = cancelLabel;
             box.classList.add("open");
 
-            const cleanup = result => {
+            const onOk = () => cleanup(true);
+            const onCancel = () => cleanup(false);
+            const onBackdrop = e => {
+                if (e.target === box) cleanup(false);
+            };
+
+            function cleanup(result) {
+                box.classList.remove("open");
+                okBtn.removeEventListener("click", onOk);
+                cancelBtn.removeEventListener("click", onCancel);
+                box.removeEventListener("click", onBackdrop);
+                resolve(result);
+            }
+
+            okBtn.addEventListener("click", onOk);
+            cancelBtn.addEventListener("click", onCancel);
+            box.addEventListener("click", onBackdrop);
+        });
+    }
+
     /* ---------- Storage (PLOC sdk.storage + localStorage backup) ---------- */
 
     function writeLocalBackup(key, value) {
@@ -1495,8 +1521,6 @@
             };
         });
 
-        state.canWrite = true;
-        state.currency = "EUR";
         state.writeDenied = false;
         state.currency = "EUR";
         state.allWines = wines;
@@ -1553,6 +1577,21 @@
                 appellationName: appMap.get(w.appellationId) || "",
                 tags,
                 tier: findTier(tags),
+                comments: w.comments || "",
+                drinkFrom: w.drinkPeriod?.from ?? null,
+                drinkTo: w.drinkPeriod?.to ?? null
+            };
+        });
+
+        state.winesById = new Map(state.allWines.map(w => [w.id, w]));
+
+        state.orders = ordersCol.toArray().map(o => ({
+            wineId: o.wineId ?? null,
+            date: o.date instanceof Date ? o.date : null,
+            consumptions: o.consumptions ?? 0,
+            occasion: o.occasion ?? 0
+        }));
+
         // Fusionne le backup local avec sdk.storage pour ne rien perdre si l'écriture avait été refusée
         const localRatings = readLocalBackup(KEY_RATINGS, {});
         const mergedRatings = (storedRatings && typeof storedRatings === "object") ? { ...storedRatings } : {};
@@ -2254,6 +2293,30 @@
         bar.append(left, close);
         host.append(bar);
     }
+
+    function renderToRateTab(statsMap, toRateItems) {
+        const pillsHost = $("periodPills");
+        pillsHost.innerHTML = "";
+
+        const periods = [];
+        if (state.checkpoint) {
+            periods.push({ id: "checkpoint", label: "Depuis le jalon" });
+        }
+        periods.push(
+            { id: "30d", label: "30 derniers jours" },
+            { id: "90d", label: "90 derniers jours" },
+            { id: "all", label: "Tout" }
+        );
+
+        for (const p of periods) {
+            const btn = el("button", "pill-btn" + (state.period === p.id ? " active" : ""), p.label);
+            btn.type = "button";
+            btn.addEventListener("click", () => {
+                state.period = p.id;
+                renderAll();
+            });
+            pillsHost.append(btn);
+        }
 
         const cpHost = $("checkpointBar");
         cpHost.innerHTML = "";
